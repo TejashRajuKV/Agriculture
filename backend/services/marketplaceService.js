@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Listing from '../models/Listing.js';
 import Crop from '../models/Crop.js';
 import Order from '../models/Order.js';
@@ -8,6 +9,7 @@ import { todayIST, addDays, daysBetween } from '../utils/dates.js';
 import { saveDataUrlImage } from '../utils/imageStore.js';
 import { geocodePlace } from '../utils/geo.js';
 import { notify } from './notificationService.js';
+import { sellerRatings, ratingFor } from './reviewService.js';
 
 const inr = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -19,7 +21,7 @@ const isOwner = (listing, user) => String(listing.seller?._id || listing.seller)
 // ---------------------------------------------------------------------------
 // Views
 // ---------------------------------------------------------------------------
-export const listingView = (l, user) => {
+export const listingView = (l, user, rating = null) => {
   const own = user && isOwner(l, user);
   const bids = (l.bids || []).map((b) => ({
     id: String(b._id),
@@ -43,7 +45,7 @@ export const listingView = (l, user) => {
     description: l.description || '',
     image: l.image || null,
     crop: l.crop ? { id: String(l.crop._id || l.crop), name: l.crop.name } : null,
-    seller: { id: String(l.seller?._id || l.seller), name: l.sellerName, type: l.sellerType },
+    seller: { id: String(l.seller?._id || l.seller), name: l.sellerName, type: l.sellerType, rating: rating || { average: null, count: 0 } },
     isOwn: Boolean(own),
     quantityAvailable: l.quantityAvailable,
     quantityListed: l.quantityListed,
@@ -112,7 +114,8 @@ export const listListings = async (user, q = {}) => {
 
   const sort = SORTS[q.sort] || SORTS.newest;
   const listings = await Listing.find(filter).sort(sort).limit(100).populate('crop', 'name');
-  return listings.map((l) => listingView(l, user));
+  const ratings = await sellerRatings([...new Set(listings.map((l) => String(l.seller)))].map((id) => new mongoose.Types.ObjectId(id)));
+  return listings.map((l) => listingView(l, user, ratings.get(String(l.seller))));
 };
 
 export const getListing = async (user, id) => {
@@ -120,7 +123,7 @@ export const getListing = async (user, id) => {
   if (!l) throw notFound('Listing not found');
   const seller = await User.findById(l.seller).select('name phone location role buyerType');
   return {
-    ...listingView(l, user),
+    ...listingView(l, user, await ratingFor(l.seller)),
     sellerContact: seller ? { name: seller.name, phone: seller.phone || null, location: seller.location?.label || '' } : null
   };
 };

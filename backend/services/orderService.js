@@ -5,6 +5,7 @@ import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js
 import * as v from '../utils/validate.js';
 import { nextDocumentNumber } from './counterService.js';
 import { notify } from './notificationService.js';
+import { reviewsForOrders } from './reviewService.js';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 const inr = (n) => `₹${Math.round(n).toLocaleString('en-IN')}`;
@@ -164,11 +165,19 @@ const restock = async (listingId, quantity) => {
   await Listing.updateOne({ _id: listingId, status: 'SOLD_OUT', quantityAvailable: { $gt: 0 } }, { $set: { status: 'ACTIVE' } });
 };
 
+// The buyer's rating of this order (if any), and whether they can still leave one
+const withReview = (view, order, review) => ({
+  ...view,
+  review: review || null,
+  canReview: view.role === 'buyer' && order.status === 'DELIVERED' && order.paymentStatus === 'PAID' && !review
+});
+
 export const listOrders = async (user, { as } = {}) => {
   const filter =
     as === 'seller' ? { seller: user._id } : as === 'buyer' ? { buyer: user._id } : { $or: [{ buyer: user._id }, { seller: user._id }] };
   const orders = await Order.find(filter).sort({ createdAt: -1 }).limit(100);
-  return orders.map((o) => orderView(o, user));
+  const reviews = await reviewsForOrders(orders.map((o) => o._id));
+  return orders.map((o) => withReview(orderView(o, user), o, reviews.get(String(o._id))));
 };
 
 const loadOrderFor = async (user, id) => {
@@ -178,7 +187,11 @@ const loadOrderFor = async (user, id) => {
   return order;
 };
 
-export const getOrder = async (user, id) => orderView(await loadOrderFor(user, id), user);
+export const getOrder = async (user, id) => {
+  const order = await loadOrderFor(user, id);
+  const reviews = await reviewsForOrders([order._id]);
+  return withReview(orderView(order, user), order, reviews.get(String(order._id)));
+};
 
 export const updateOrderStatus = async (user, id, body = {}) => {
   const order = await loadOrderFor(user, id);

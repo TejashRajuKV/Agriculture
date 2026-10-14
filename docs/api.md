@@ -163,5 +163,14 @@ The buyer sees every offer on their request; a seller sees only their own.
 ## Public listing page
 `GET /public/listings/:id` (no login): an active produce listing as a shop window shows it: title, crop, quantity, unit, price, minimum order, grade, harvest date, place, photo, and the seller's first name and type. No phone, email, address or account details. Residue lots, sold-out or removed listings and bad ids return 404. The app opens it at `/?listing=ID`; the WhatsApp share on a farmer's own listing carries that link.
 
+## Ratings and reviews
+| Method | Path | Notes |
+|---|---|---|
+| POST | /orders/:id/review `{ rating 1-5 (whole number), comment? (200 chars) }` | the buyer of an order that is DELIVERED and PAID, once per order. The seller is notified. |
+| GET | /orders, /orders/:id | each order has `canReview` and, once rated, `review { rating, comment }` |
+| GET | /marketplace/sellers/:id/reviews | average, count and the 10 most recent reviews (buyer first name, item, rating, comment) |
+
+Listings (`seller.rating`), the listing detail and the public listing page carry `{ average, count }`; a seller with no reviews has `average: null` and shows as "New seller". Only real orders can be reviewed, so ratings cannot be written by anyone who did not buy. There is no moderation or seller reply yet.
+
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

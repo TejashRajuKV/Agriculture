@@ -9,6 +9,7 @@ import { ResidueMarket } from '../components/Marketplace/ResidueMarket.jsx';
 import { ProduceListingForm } from '../components/Marketplace/ProduceListingForm.jsx';
 import { WantedBoard } from '../components/Marketplace/WantedBoard.jsx';
 import { useI18n } from '../utils/i18n.jsx';
+import { SellerRating } from '../components/Common/Stars.jsx';
 import { ShareButton } from '../components/Common/ShareButton.jsx';
 import { PoolsMarket } from '../components/Marketplace/PoolsMarket.jsx';
 import { OrderDialog } from '../components/Marketplace/OrderDialog.jsx';
@@ -185,7 +186,7 @@ const ProduceMarket = ({ user, onOrdersRequest, initialListingId, onListingOpene
               </div>
               <div className="listing-content">
                 <h3 className="listing-title">{l.title}</h3>
-                <p className="listing-farmer">By {l.seller.name}</p>
+                <p className="listing-farmer">By {l.seller.name} · <SellerRating rating={l.seller.rating} /></p>
                 <p className="listing-location produce-meta">
                   <MapPin size={13} /> {l.location || '—'} · <CalendarDays size={13} /> {fmtDate(l.harvestDate)}
                 </p>

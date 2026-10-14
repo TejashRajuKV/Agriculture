@@ -3,11 +3,13 @@ import { asyncHandler } from '../utils/httpError.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { Roles } from '../models/User.js';
 import * as market from '../services/marketplaceService.js';
+import { sellerReviews } from '../services/reviewService.js';
 
 const router = express.Router();
 router.use(requireAuth);
 const sellers = requireRole(Roles.FARMER, Roles.FPO);
 
+router.get('/sellers/:id/reviews', asyncHandler(async (req, res) => res.json(await sellerReviews(req.params.id))));
 router.get('/listings', asyncHandler(async (req, res) => res.json(await market.listListings(req.user, req.query))));
 router.get('/listings/:id', asyncHandler(async (req, res) => res.json(await market.getListing(req.user, req.params.id))));
 router.post(

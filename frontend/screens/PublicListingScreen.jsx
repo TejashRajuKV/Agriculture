@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { MapPin, CalendarDays, Sprout } from 'lucide-react';
 import { inr, qty, fmtDate } from '../utils/format.js';
 import { LanguageProvider, LanguageSelect } from '../utils/i18n.jsx';
+import { SellerRating } from '../components/Common/Stars.jsx';
 import './PublicListingScreen.css';
 
 // What someone sees when they open a shared listing link, before they have an account.
@@ -43,7 +44,7 @@ export const PublicListingScreen = ({ id }) => {
               {l.qualityGrade && l.qualityGrade !== 'UNGRADED' && <li>Grade {l.qualityGrade}</li>}
               {l.place && <li><MapPin size={14} /> {l.place}</li>}
               {l.harvestDate && <li><CalendarDays size={14} /> Harvested {fmtDate(l.harvestDate)}</li>}
-              <li>Sold by {l.seller.firstName}{l.seller.type === 'FPO' ? ' (farmer producer organisation)' : ''}</li>
+              <li>Sold by {l.seller.firstName}{l.seller.type === 'FPO' ? ' (farmer producer organisation)' : ''} <SellerRating rating={l.seller.rating} /></li>
             </ul>
             {l.description && <p>{l.description}</p>}
             <a className="pub-btn" href="/" onClick={() => { try { sessionStorage.setItem('agriloop_open_listing', l.id); } catch { /* the app still opens, just not on this listing */ } }}>Log in or sign up as a buyer to order</a>

@@ -5,6 +5,8 @@ import { useApi, useAction } from '../utils/hooks.js';
 import { fmtDateTime, inr, qty } from '../utils/format.js';
 import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../components/Common/UI.jsx';
 import { useToast } from '../components/Common/Toast.jsx';
+import { StarInput, StarsRow } from '../components/Common/Stars.jsx';
+import { useI18n } from '../utils/i18n.jsx';
 import { minutesLabel } from '../utils/format.js';
 import './ProcurementScreen.css';
 import './OrdersScreen.css';
@@ -118,6 +120,8 @@ export const OrdersScreen = ({ user, highlightId }) => {
               </p>
               {o.notes && <p className="proc-hint">Note: {o.notes}</p>}
               {o.delivery && <DeliveryTracking orderId={o.id} status={o.status} />}
+              {o.canReview && <ReviewForm order={o} onDone={() => reload({ quiet: true })} />}
+              {o.review && <p className="proc-hint"><StarsRow value={o.review.rating} /> {o.review.comment}</p>}
 
               {o.nextActions.length > 0 && (
                 <div className="order-actions">
@@ -156,5 +160,32 @@ const DeliveryTracking = ({ orderId, status }) => {
       <Truck size={14} /> Trip {data.number} · {data.plate}. {line}
       {!data.deliveryDone && data.tripStatus === 'IN_PROGRESS' && data.plannedEtaMinutes != null && <> Planned about {minutesLabel(data.plannedEtaMinutes)} after departure.</>}
     </p>
+  );
+};
+
+// After delivery the buyer can rate the seller once
+const ReviewForm = ({ order, onDone }) => {
+  const toast = useToast();
+  const { t } = useI18n();
+  const [busy, run] = useAction();
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState('');
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      try {
+        await api(`/orders/${order.id}/review`, { method: 'POST', body: { rating, comment } });
+        toast.success(t('review.thanks'));
+        onDone();
+      } catch (err) { toast.error(err.message); }
+    });
+  };
+  return (
+    <form className="review-box" onSubmit={submit}>
+      <strong>{t('review.rate', { name: order.seller.name })}</strong>
+      <StarInput value={rating} onChange={setRating} />
+      <input maxLength={200} value={comment} onChange={(e) => setComment(e.target.value)} placeholder={t('review.comment')} aria-label={t('review.comment')} />
+      <button type="submit" className="ui-btn ui-btn-primary ui-btn-sm" disabled={busy || !rating}>{t('review.submit')}</button>
+    </form>
   );
 };

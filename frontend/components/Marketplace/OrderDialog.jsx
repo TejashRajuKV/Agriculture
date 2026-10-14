@@ -5,6 +5,7 @@ import { useApi, useAction } from '../../utils/hooks.js';
 import { fmtDate, inr, qty } from '../../utils/format.js';
 import { Modal, LoadingState } from '../Common/UI.jsx';
 import { useToast } from '../Common/Toast.jsx';
+import { SellerRating } from '../Common/Stars.jsx';
 
 // Listing details + order form. Stock is checked again on the server when the order is placed.
 export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOrdered }) => {
@@ -55,7 +56,7 @@ export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOr
       {l && (
         <>
           <dl className="proc-kv">
-            <div><dt>Seller</dt><dd>{l.seller.name}{l.seller.type === 'FPO' ? ' (FPO)' : ''}</dd></div>
+            <div><dt>Seller</dt><dd>{l.seller.name}{l.seller.type === 'FPO' ? ' (FPO)' : ''} <SellerRating rating={l.seller.rating} /></dd></div>
             <div><dt>Price</dt><dd>{inr(l.pricePerUnit, { decimals: 2 })}/{l.unit}</dd></div>
             <div><dt>Available</dt><dd>{qty(l.quantityAvailable, l.unit)}</dd></div>
             <div><dt>Minimum order</dt><dd>{qty(l.minOrderQuantity, l.unit)}</dd></div>

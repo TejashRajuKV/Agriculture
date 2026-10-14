@@ -5,6 +5,7 @@ import ProcurementRecord from '../models/ProcurementRecord.js';
 import Listing from '../models/Listing.js';
 import mongoose from 'mongoose';
 import { asyncHandler, notFound } from '../utils/httpError.js';
+import { ratingFor } from '../services/reviewService.js';
 
 // Real, aggregate-only numbers for the landing page (no personal data)
 const router = express.Router();
@@ -51,7 +52,7 @@ router.get(
       qualityGrade: l.qualityGrade,
       harvestDate: l.harvestDate || null,
       place: l.location?.label || '',
-      seller: { firstName: String(l.sellerName || '').split(' ')[0], type: l.sellerType }
+      seller: { firstName: String(l.sellerName || '').split(' ')[0], type: l.sellerType, rating: await ratingFor(l.seller) }
     });
   })
 );
