@@ -40,7 +40,11 @@ export const normalizeRecord = (r) => ({
 export const status = () => ({
   configured: isConfigured(),
   source: 'data.gov.in (AGMARKNET)',
-  message: isConfigured() ? 'Live prices enabled' : 'Live mandi prices are off. Add a free DATA_GOV_API_KEY to the server .env to enable them.'
+  // Not confirmed against a real key: the data.gov.in resource page has said no API exists for this dataset
+  experimental: true,
+  message: isConfigured()
+    ? 'Live prices are switched on but untested: the data.gov.in feed may not offer this API, in which case no prices will show.'
+    : 'Live mandi prices are off. They need a DATA_GOV_API_KEY, and the data.gov.in feed may not offer this API at all.'
 });
 
 export const getMandiPrices = async ({ state, district, commodity } = {}) => {

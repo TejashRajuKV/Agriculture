@@ -36,7 +36,7 @@ export const LocalMandis = ({ crop, userLocation }) => {
       </form>
       {result && !result.live && (
         <p className="proc-hint">
-          {result.reason === 'NO_KEY' ? result.message : 'Could not load live mandi prices right now. The table above still shows the bundled prices.'}
+          {result.reason === 'NO_KEY' ? result.message : 'Live mandi prices are not available (the government feed may not offer this data). The table above still shows the bundled prices.'}
         </p>
       )}
       {result?.live && rows.length === 0 && <p className="proc-hint">No mandi in this state reported {commodity} recently. Try another spelling or state.</p>}

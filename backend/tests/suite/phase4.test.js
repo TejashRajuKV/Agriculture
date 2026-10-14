@@ -119,7 +119,7 @@ test('schemes: catalogue marks where a scheme does not apply, reminders validate
   const list = (await t.api('GET', '/schemes', ravi)).data;
   const pmfby = list.find((s) => s.id === 'pmfby');
   assert.equal(pmfby.applies, true, 'Karnataka takes part');
-  assert.ok(pmfby.suggestedDates.length === 2);
+  assert.deepEqual(pmfby.suggestedDates, [], 'no guessed enrolment dates: states announce their own');
   assert.ok(pmfby.reminders.some((r) => r.note === 'Enrol the tomato crop'), 'seeded reminder');
 
   const harpreet = await t.login('harpreet@agriloop.demo');

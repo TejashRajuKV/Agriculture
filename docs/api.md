@@ -77,7 +77,7 @@ All endpoints except auth, crops, health and market prices need `Authorization: 
 | POST | /pools/:id/cancel | coordinator |
 
 ## Live mandi prices
-`GET /mandi/status`, `GET /mandi/prices?commodity=&state=&district=` return today's district prices from data.gov.in when `DATA_GOV_API_KEY` is set. Without a key the response is `{ live: false, reason: "NO_KEY" }`; nothing is invented. Results are cached for 30 minutes. The response field names follow the published resource and are not yet verified against a live key.
+`GET /mandi/status`, `GET /mandi/prices?commodity=&state=&district=` return today's district prices from data.gov.in when `DATA_GOV_API_KEY` is set. Without a key the response is `{ live: false, reason: "NO_KEY" }`; nothing is invented. Results are cached for 30 minutes. The response field names are not verified against a real response, and the data.gov.in resource page has said no API exists for this dataset, so treat the feature as experimental: it may return nothing even with a key. `/mandi/status` reports `experimental: true`.
 
 ## Phone login and assisted booking
 | Method | Path | Who |
@@ -135,6 +135,16 @@ See `ml/README.md` for how the model is trained and its limits.
 | PUT | /admin/users/:id/centres `{ centerIds }` | procurement managers only |
 | POST | /admin/staff `{ name, email, phone, role }` | role MANAGER, LOGISTICS or ADMIN. Returns a temporary password once. |
 | GET | /admin/audit | append-only record of suspensions, restores, staff creation, centre assignments |
+
+## Farm notebook (farmer, FPO)
+| Method | Path | Notes |
+|---|---|---|
+| GET | /ledger/seasons | each season with totals (cost, income, profit, per acre, price and cost per kg only when sale weights are known), cost by category, entries, and income AgriLoop already paid |
+| POST | /ledger/seasons `{ cropId, acres, startDate }` | up to 12 open at a time |
+| POST | /ledger/seasons/:id/close, DELETE /ledger/seasons/:id | a closed season takes no more entries |
+| POST | /ledger/seasons/:id/entries `{ kind: EXPENSE\|INCOME, category, amount, date?, kg?, note? }`, DELETE /ledger/seasons/:id/entries/:entryId | no future dates; kg only on income |
+
+Income that AgriLoop already paid (a PAID procurement lot, or a delivered and paid marketplace order of the same crop, dated inside the season) is added when the season is read, never stored, so it cannot be counted twice. A payment still processing is not income yet. Everything is private to its owner.
 
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

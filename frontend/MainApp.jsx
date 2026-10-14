@@ -14,6 +14,7 @@ import { BiogasMarketplaceScreen } from './screens/BiogasMarketplaceScreen.jsx';
 import { LearningHubScreen } from './screens/LearningHubScreen.jsx';
 import { AboutScreen } from './screens/AboutScreen.jsx';
 import { WeatherScreen } from './screens/WeatherScreen.jsx';
+import { LedgerScreen } from './screens/LedgerScreen.jsx';
 import { AdminScreen } from './screens/AdminScreen.jsx';
 import { LogisticsScreen } from './screens/LogisticsScreen.jsx';
 import { FpoScreen } from './screens/FpoScreen.jsx';
@@ -51,6 +52,7 @@ const TABS = {
   fpo: { label: 'My FPO', icon: Users },
   logistics: { label: 'Logistics', icon: Truck },
   admin: { label: 'Admin', icon: ShieldCheck },
+  ledger: { label: 'Farm notebook', icon: BookOpen },
   machines: { label: 'Machines', icon: Truck },
   schemes: { label: 'Schemes', icon: Landmark },
   weather: { label: 'Weather', icon: CloudRain },
@@ -66,8 +68,8 @@ const TABS = {
 
 // Primary tabs sit in the header; the rest go under "More" so the header never overflows
 const NAV = {
-  FARMER: { primary: ['dashboard', 'procurement', 'marketplace', 'orders'], more: ['machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
-  FPO: { primary: ['dashboard', 'fpo', 'procurement', 'marketplace'], more: ['orders', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
+  FARMER: { primary: ['dashboard', 'procurement', 'marketplace', 'orders'], more: ['ledger', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
+  FPO: { primary: ['dashboard', 'fpo', 'procurement', 'marketplace'], more: ['orders', 'ledger', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
   BUYER: { primary: ['dashboard', 'marketplace', 'orders'], more: ['market', 'about'] },
   PROCUREMENT_MANAGER: { primary: ['desk'], more: ['market', 'weather', 'about'] },
   MARKET: { primary: ['market', 'weather', 'marketplace'], more: ['about'] },
@@ -238,6 +240,7 @@ function AppShell() {
           {tab === 'fpo' && <FpoScreen />}
           {tab === 'logistics' && <LogisticsScreen />}
           {tab === 'admin' && <AdminScreen />}
+          {tab === 'ledger' && <LedgerScreen />}
           {tab === 'machines' && <MachinesScreen user={user} />}
           {tab === 'schemes' && <SchemesScreen />}
           {tab === 'orders' && <OrdersScreen user={user} highlightId={deepLink.orderId} />}

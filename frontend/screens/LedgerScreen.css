@@ -1,0 +1,14 @@
+.led-season { display: grid; gap: 14px; }
+.led-gain strong { color: #2f6f3e; }
+.led-loss strong { color: #a33a1a; }
+.led-gain-text { color: #2f6f3e; }
+.led-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.88rem; }
+.led-bars li { display: grid; grid-template-columns: 110px 1fr auto; gap: 10px; align-items: center; }
+.led-bar { height: 8px; background: #e6ece0; border-radius: 99px; overflow: hidden; }
+.led-bar i { display: block; height: 100%; background: #d9a441; }
+.led-add { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px; border: 1px solid var(--color-border); border-radius: 12px; background: #fafcf7; }
+.led-add input, .led-add select { padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; min-width: 0; flex: 1 1 120px; }
+.led-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.9rem; }
+.led-list li { display: grid; grid-template-columns: 90px 1fr auto 40px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--color-border); }
+.led-auto { background: #f3f9ef; }
+@media (max-width: 560px) { .led-list li { grid-template-columns: 70px 1fr auto 34px; font-size: 0.84rem; } .led-bars li { grid-template-columns: 90px 1fr auto; } }

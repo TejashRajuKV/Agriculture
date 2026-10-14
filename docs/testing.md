@@ -27,3 +27,4 @@ Tests book tomorrow's slots, so they pass at any time of day. The older scripts 
 - `intelligence.test.js`: Node prediction matches the Python trainer's saved fixtures, honest accuracy fields, 7-day forecast shape, real intake replacing simulated days, refusal on thin history, price guidance.
 - `admin.test.js`: every admin endpoint closed to others, overview and attention data, centre health, suspend/restore (token stops working), self-protection, staff creation and centre assignment, audit log.
 - `auth.test.js` also covers login throttling (8 wrong passwords per email and address, then a wait) and the security headers.
+- `ledger.test.js`: farm notebook totals, automatic AgriLoop income, ownership, validation, closing and deleting.

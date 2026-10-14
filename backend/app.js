@@ -22,6 +22,7 @@ import schemeRoutes from './routes/schemes.js';
 import logisticsRoutes from './routes/logistics.js';
 import intelligenceRoutes from './routes/intelligence.js';
 import adminRoutes from './routes/admin.js';
+import ledgerRoutes from './routes/ledger.js';
 import publicRoutes from './routes/public.js';
 
 // Builds the Express app without starting it, so tests can run it against a test DB.
@@ -151,6 +152,7 @@ export const createApp = () => {
   app.use('/api/logistics', logisticsRoutes);
   app.use('/api/intelligence', intelligenceRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/ledger', ledgerRoutes);
   app.use('/api/public', publicRoutes);
 
   app.use('/api', notFoundHandler);

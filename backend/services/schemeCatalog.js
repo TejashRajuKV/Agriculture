@@ -20,11 +20,10 @@ export const SCHEMES = [
     link: 'https://pmfby.gov.in',
     // Punjab has not joined the scheme; most other states have
     states: { exclude: ['Punjab'] },
-    windows: [
-      { label: 'Kharif enrolment (typical last date)', month: 7, day: 31 },
-      { label: 'Rabi enrolment (typical last date)', month: 12, day: 31 }
-    ],
-    tip: 'Enrol before the cut-off your state announces; late enrolment is refused. Dates shown are typical, confirm each season.'
+    // No suggested dates: each state announces its own cut-offs every season (reports for kharif 2026 put
+    // many states around mid-August, not 31 July), so the farmer sets the reminder from the state notice.
+    windows: [],
+    tip: 'Farmers pay 2% of the sum insured for kharif food and oilseed crops, 1.5% for rabi, and 5% for commercial and horticultural crops. Your state announces the enrolment last date each season; check that notice and set a reminder for it.'
   },
   {
     id: 'kcc',

@@ -11,6 +11,7 @@ import Counter from '../models/Counter.js';
 import ResiduePool from '../models/ResiduePool.js';
 import { Machine, MachineBooking } from '../models/Machine.js';
 import IntakeHistory from '../models/IntakeHistory.js';
+import { FarmSeason, LedgerEntry } from '../models/Ledger.js';
 import { Vehicle } from '../models/Logistics.js';
 import SchemeReminder from '../models/SchemeReminder.js';
 import ProcurementCenter from '../models/ProcurementCenter.js';
@@ -150,8 +151,9 @@ export const seed = async ({ log = console.log } = {}) => {
     centers[d.code] = await ProcurementCenter.create({
       ...d,
       crops: d.crops.map((n) => crops[n]._id),
-      // Moisture limits: paddy 17% (FCI), wheat/maize 14% (confirm with the centre), mustard 8%
-      cropPrices: Object.entries(d.prices).map(([n, p]) => ({ crop: crops[n]._id, pricePerKg: p, maxMoisturePct: { Paddy: 17, Wheat: 14, Maize: 14, Mustard: 8 }[n] ?? null })),
+      // Moisture limits: paddy 17% and wheat 12% (FCI standards; wheat above 12% takes a price cut and above 14% is rejected),
+      // maize 14% and mustard 8% (typical figures, confirm with the centre)
+      cropPrices: Object.entries(d.prices).map(([n, p]) => ({ crop: crops[n]._id, pricePerKg: p, maxMoisturePct: { Paddy: 17, Wheat: 12, Maize: 14, Mustard: 8 }[n] ?? null })),
       pricesUpdatedAt: new Date(),
       managers
     });
@@ -523,6 +525,13 @@ export const seed = async ({ log = console.log } = {}) => {
     date: inDays(4), quantity: 6, rate: 700, rateUnit: 'PER_HOUR', estimatedTotal: 4200, note: 'Ploughing 3 acres', status: 'REQUESTED'
   });
   await SchemeReminder.create({ user: ravi._id, schemeId: 'pmfby', remindOn: inDays(20), note: 'Enrol the tomato crop' });
+
+  // --- A demo farm season for Ravi (costs are made up; his paid sales come from the procurement data) ---
+  const raviSeason = await FarmSeason.create({ user: ravi._id, name: 'Tomato, Kharif 2026', crop: crops.Tomato._id, cropName: 'Tomato', acres: 2, startDate: inDays(-60) });
+  await LedgerEntry.insertMany([
+    ['SEED', 3200, -58, 'Hybrid seedlings'], ['FERTILISER', 7800, -50, 'DAP and urea'], ['LABOUR', 9000, -40, 'Planting and weeding'],
+    ['PESTICIDE', 2600, -25, ''], ['IRRIGATION', 1800, -20, 'Diesel for the pump'], ['TRANSPORT', 900, -8, 'Tempo to the centre']
+  ].map(([category, amount, ago, note]) => ({ user: ravi._id, season: raviSeason._id, kind: 'EXPENSE', category, amount, date: inDays(ago), note })));
 
   // --- Vehicles for the logistics operator ----------------------------------------------------
   const base = { label: 'Mandya, Karnataka', lat: 12.5218, lng: 76.8951 };
