@@ -17,7 +17,7 @@ export const BookingDetail = ({ bookingId }) => {
   const [busy, run] = useAction();
   const { data: b, error, loading, reload } = useApi(() => api(`/procurement/bookings/${bookingId}`), [bookingId], { pollMs: 5000 });
 
-  if (loading && !b) return <LoadingState text="Loading your booking…" />;
+  if (loading && !b) return <LoadingState text={t('bd.loading')} />;
   if (error && !b) return <ErrorState error={error} onRetry={reload} />;
 
   const act = (path, message) =>
@@ -41,7 +41,7 @@ export const BookingDetail = ({ bookingId }) => {
       <section className={`ui-card proc-queue ${b.queueStatus === 'CALLED' ? 'proc-queue-called' : ''}`} aria-live="polite">
         <div className="proc-queue-head">
           <div>
-            <p className="proc-label">Procurement {b.bookingNumber}</p>
+            <p className="proc-label">{t('bd.procurement', { n: b.bookingNumber })}</p>
             <h2 className="proc-queue-title">
               {b.crop.name} · {qty(b.estimatedQuantity)}
             </h2>
@@ -53,41 +53,40 @@ export const BookingDetail = ({ bookingId }) => {
 
         <div className="proc-queue-grid">
           <div className="proc-queue-tile proc-queue-mine">
-            <span>Your token</span>
+            <span>{t('bd.yourToken')}</span>
             <strong>{b.token}</strong>
           </div>
           <div className="proc-queue-tile">
-            <span>Now serving</span>
+            <span>{t('bd.nowServing')}</span>
             <strong>{q.nowServing || '—'}</strong>
           </div>
           <div className="proc-queue-tile">
-            <span><Users size={14} /> People ahead</span>
+            <span><Users size={14} /> {t('bd.ahead')}</span>
             <strong>{b.queueStatus === 'WAITING' ? q.peopleAhead : '—'}</strong>
           </div>
           <div className="proc-queue-tile">
-            <span><Hourglass size={14} /> Estimated wait</span>
+            <span><Hourglass size={14} /> {t('bd.wait')}</span>
             <strong>{b.queueStatus === 'WAITING' ? minutesLabel(q.estimatedWaitMinutes) : '—'}</strong>
           </div>
         </div>
 
-        {b.queueStatus === 'CALLED' && <p className="proc-called-banner">Your token has been called. Please go to the weighing counter now.</p>}
+        {b.queueStatus === 'CALLED' && <p className="proc-called-banner">{t('bd.called')}</p>}
         {b.queueStatus === 'NOT_JOINED' && b.status === 'CONFIRMED' && (
           <p className="proc-hint">
-            {b.canCheckIn ? 'When you reach the centre, press “I’ve arrived” to join the queue.' : `You can join the queue on ${fmtDate(b.date)} when you reach the centre.`}
+            {b.canCheckIn ? t('bd.joinHint') : t('bd.joinLater', { date: fmtDate(b.date) })}
           </p>
         )}
         {live && (
           <p className="proc-explain">
-            <Info size={14} /> Wait = {q.peopleAhead} ahead × {q.calculation.averageProcessingMinutes} min ÷ {q.calculation.counters} counter
-            {q.calculation.counters > 1 ? 's' : ''} ({q.calculation.basis}). Updates every few seconds.
+            <Info size={14} /> {t('bd.explain', { ahead: q.peopleAhead, min: q.calculation.averageProcessingMinutes, counters: q.calculation.counters, basis: q.calculation.basis })}
           </p>
         )}
 
         {(b.canCheckIn || b.canCancel) && (
           <div className="proc-actions">
             {b.canCheckIn && (
-              <button type="button" className="ui-btn ui-btn-primary ui-btn-lg" disabled={busy} onClick={() => act('check-in', 'You are in the queue.')}>
-                <LogIn size={18} /> I've arrived
+              <button type="button" className="ui-btn ui-btn-primary ui-btn-lg" disabled={busy} onClick={() => act('check-in', t('bd.arrivedMsg'))}>
+                <LogIn size={18} /> {t('bd.arrived')}
               </button>
             )}
             {b.canCancel && (
@@ -95,9 +94,9 @@ export const BookingDetail = ({ bookingId }) => {
                 type="button"
                 className="ui-btn ui-btn-danger"
                 disabled={busy}
-                onClick={() => window.confirm('Cancel this booking? Your slot will be given to someone else.') && act('cancel', 'Booking cancelled.')}
+                onClick={() => window.confirm(t('bd.cancelConfirm')) && act('cancel', t('bd.cancelled'))}
               >
-                <XCircle size={16} /> Cancel booking
+                <XCircle size={16} /> {t('bd.cancel')}
               </button>
             )}
           </div>
@@ -106,44 +105,44 @@ export const BookingDetail = ({ bookingId }) => {
 
       <div className="proc-detail-grid">
         <section className="ui-card">
-          <h2 className="ui-card-title"><Clock size={20} /> Status</h2>
+          <h2 className="ui-card-title"><Clock size={20} /> {t('bd.status')}</h2>
           <Timeline steps={b.timeline} />
         </section>
 
         <div className="proc-detail-side">
           <section className="ui-card">
-            <h2 className="ui-card-title">Weighing & quality</h2>
+            <h2 className="ui-card-title">{t('bd.weigh')}</h2>
             {r ? (
               <dl className="proc-kv">
-                <div><dt>Declared</dt><dd>{qty(r.declaredQuantity)}</dd></div>
-                <div><dt>Weighed</dt><dd>{qty(r.weighedQuantity)}</dd></div>
-                <div><dt>Accepted</dt><dd>{qty(r.acceptedQuantity)}</dd></div>
-                <div><dt>Rejected</dt><dd>{qty(r.rejectedQuantity)}</dd></div>
-                <div><dt>Quality grade</dt><dd>{r.qualityGrade || '—'}</dd></div>
-                <div><dt>Price</dt><dd>{r.pricePerKg != null ? `${inr(r.pricePerKg, { decimals: 2 })}/kg` : '—'}</dd></div>
-                {r.qualityNotes && <div className="proc-kv-wide"><dt>Notes</dt><dd>{r.qualityNotes}</dd></div>}
-                <div className="proc-kv-total"><dt>Amount</dt><dd>{r.totalAmount != null ? inr(r.totalAmount, { decimals: 2 }) : '—'}</dd></div>
+                <div><dt>{t('bd.declared')}</dt><dd>{qty(r.declaredQuantity)}</dd></div>
+                <div><dt>{t('bd.weighed')}</dt><dd>{qty(r.weighedQuantity)}</dd></div>
+                <div><dt>{t('bd.accepted')}</dt><dd>{qty(r.acceptedQuantity)}</dd></div>
+                <div><dt>{t('bd.rejected')}</dt><dd>{qty(r.rejectedQuantity)}</dd></div>
+                <div><dt>{t('bd.grade')}</dt><dd>{r.qualityGrade || '—'}</dd></div>
+                <div><dt>{t('bd.price')}</dt><dd>{r.pricePerKg != null ? `${inr(r.pricePerKg, { decimals: 2 })}/kg` : '—'}</dd></div>
+                {r.qualityNotes && <div className="proc-kv-wide"><dt>{t('bd.notes')}</dt><dd>{r.qualityNotes}</dd></div>}
+                <div className="proc-kv-total"><dt>{t('bd.amount')}</dt><dd>{r.totalAmount != null ? inr(r.totalAmount, { decimals: 2 }) : '—'}</dd></div>
               </dl>
             ) : (
-              <p className="proc-hint">Details appear here once your lot is on the scale.</p>
+              <p className="proc-hint">{t('bd.noDetails')}</p>
             )}
           </section>
 
           <section className="ui-card">
-            <h2 className="ui-card-title"><IndianRupee size={20} /> Payment</h2>
+            <h2 className="ui-card-title"><IndianRupee size={20} /> {t('bd.payment')}</h2>
             {p ? (
               <dl className="proc-kv">
-                <div><dt>Status</dt><dd><StatusBadge status={p.status} /></dd></div>
-                <div><dt>Amount</dt><dd>{inr(p.amount, { decimals: 2 })}</dd></div>
-                <div><dt>Method</dt><dd>{p.method.replace(/_/g, ' ').toLowerCase()}</dd></div>
-                <div><dt>Reference</dt><dd className="proc-mono">{p.transactionRef || '—'}</dd></div>
-                <div><dt>Paid on</dt><dd>{p.paidAt ? fmtDateTime(p.paidAt) : '—'}</dd></div>
-                {p.failureReason && <div className="proc-kv-wide"><dt>Problem</dt><dd>{p.failureReason}</dd></div>}
+                <div><dt>{t('bd.status')}</dt><dd><StatusBadge status={p.status} /></dd></div>
+                <div><dt>{t('bd.amount')}</dt><dd>{inr(p.amount, { decimals: 2 })}</dd></div>
+                <div><dt>{t('bd.method')}</dt><dd>{p.method.replace(/_/g, ' ').toLowerCase()}</dd></div>
+                <div><dt>{t('bd.reference')}</dt><dd className="proc-mono">{p.transactionRef || '—'}</dd></div>
+                <div><dt>{t('bd.paidOn')}</dt><dd>{p.paidAt ? fmtDateTime(p.paidAt) : '—'}</dd></div>
+                {p.failureReason && <div className="proc-kv-wide"><dt>{t('bd.problem')}</dt><dd>{p.failureReason}</dd></div>}
               </dl>
             ) : (
-              <p className="proc-hint">{r?.acceptedQuantity === 0 ? 'Nothing was accepted, so there is no payment.' : 'Payment starts when procurement is completed.'}</p>
+              <p className="proc-hint">{r?.acceptedQuantity === 0 ? t('bd.noAccepted') : t('bd.payStarts')}</p>
             )}
-            {p?.provider === 'SIMULATED' && <p className="proc-note">Demo payments are simulated – no real money moves.</p>}
+            {p?.provider === 'SIMULATED' && <p className="proc-note">{t('bd.demo')}</p>}
           </section>
         </div>
       </div>

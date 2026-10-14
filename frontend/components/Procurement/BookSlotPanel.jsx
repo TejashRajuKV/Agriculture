@@ -50,14 +50,14 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
     e.preventDefault();
     setFormError('');
     const q = Number(quantity);
-    if (!slot) return setFormError('Pick a time slot.');
-    if (!cropId) return setFormError('Pick a crop.');
-    if (!Number.isFinite(q) || q <= 0) return setFormError('Enter the quantity you are bringing, in kg.');
+    if (!slot) return setFormError(t('bs.err.slot'));
+    if (!cropId) return setFormError(t('bs.err.crop'));
+    if (!Number.isFinite(q) || q <= 0) return setFormError(t('bs.err.qty'));
     run(async () => {
       try {
         const booking = await api('/procurement/bookings', { method: 'POST', body: { slotId: slot.id, cropId, estimatedQuantity: q } });
         setConfirmed(booking);
-        toast.success(`Slot booked. Your token is ${booking.token}.`);
+        toast.success(t('bs.toast', { token: booking.token }));
       } catch (err) {
         setFormError(err.message);
         reload({ quiet: true }); // the slot may have just filled up
@@ -69,22 +69,20 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
     return (
       <section className="ui-card proc-confirm">
         <CheckCircle2 size={44} className="proc-confirm-icon" />
-        <h2 className="ui-card-title">Slot booked</h2>
+        <h2 className="ui-card-title">{t('bs.booked')}</h2>
         <p className="proc-token-big" aria-label={`Token ${confirmed.token}`}>{confirmed.token}</p>
         <dl className="proc-confirm-list">
-          <div><dt>Booking number</dt><dd>{confirmed.bookingNumber}</dd></div>
-          <div><dt>Centre</dt><dd>{confirmed.center.name}</dd></div>
-          <div><dt>When</dt><dd>{fmtDate(confirmed.date)}, {confirmed.slot.start}–{confirmed.slot.end}</dd></div>
-          <div><dt>Crop</dt><dd>{confirmed.crop.name} · {confirmed.estimatedQuantity} kg</dd></div>
+          <div><dt>{t('bs.bookingNumber')}</dt><dd>{confirmed.bookingNumber}</dd></div>
+          <div><dt>{t('bs.centre')}</dt><dd>{confirmed.center.name}</dd></div>
+          <div><dt>{t('bs.when')}</dt><dd>{fmtDate(confirmed.date)}, {confirmed.slot.start}–{confirmed.slot.end}</dd></div>
+          <div><dt>{t('proc.crop')}</dt><dd>{confirmed.crop.name} · {confirmed.estimatedQuantity} kg</dd></div>
         </dl>
-        <p className="proc-hint">
-          On the day, press <strong>I've arrived</strong> when you reach the centre to join the queue. Show this token at the gate.
-        </p>
+        <p className="proc-hint">{t('bs.onTheDay')}</p>
         <div className="proc-confirm-actions">
           <button type="button" className="ui-btn ui-btn-primary ui-btn-lg" onClick={() => onTrack(confirmed.id)}>
-            <Ticket size={18} /> Track this booking
+            <Ticket size={18} /> {t('bs.track')}
           </button>
-          <button type="button" className="ui-btn ui-btn-outline" onClick={onBack}>Back to centres</button>
+          <button type="button" className="ui-btn ui-btn-outline" onClick={onBack}>{t('bs.backToCentres')}</button>
         </div>
       </section>
     );
@@ -93,12 +91,12 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
   return (
     <div className="proc-book">
       <button type="button" className="ui-btn ui-btn-ghost proc-back" onClick={onBack}>
-        <ArrowLeft size={16} /> All centres
+        <ArrowLeft size={16} /> {t('bs.back')}
       </button>
       <section className="ui-card">
         <h2 className="ui-card-title">{centre.name}</h2>
         <p className="proc-hint">
-          Open {centre.openingTime}–{centre.closingTime}. {data && <>Average time per farmer: {data.averageProcessingMinutes} min ({data.averageBasis}), {data.counters} counter{data.counters > 1 ? 's' : ''}.</>}
+          {t('bs.open', { from: centre.openingTime, to: centre.closingTime })} {data && t('bs.avg', { min: data.averageProcessingMinutes, basis: data.averageBasis, n: data.counters })}
         </p>
 
         <h3 className="proc-step">{t('proc.step1')}</h3>
@@ -115,17 +113,17 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
                 setSlotId(null);
               }}
             >
-              {d === todayIST() ? 'Today' : fmtDate(d)}
+              {d === todayIST() ? t('bs.today') : fmtDate(d)}
             </button>
           ))}
         </div>
 
-        {cropId && <details className="proc-forecast"><summary>Which days are busy? (expected arrivals)</summary><ArrivalsForecast centerId={centre.id} cropId={cropId} compact /></details>}
+        {cropId && <details className="proc-forecast"><summary>{t('bs.busyDays')}</summary><ArrivalsForecast centerId={centre.id} cropId={cropId} compact /></details>}
         <h3 className="proc-step">{t('proc.step2')}</h3>
-        {loading && !data && <LoadingState text="Loading slots…" />}
+        {loading && !data && <LoadingState text={t('bs.loadingSlots')} />}
         {error && !data && <ErrorState error={error} onRetry={reload} />}
         {data && available.length === 0 && (
-          <EmptyState title="No free slots on this day" text={data.slots.length ? 'All slots are full or already over. Try another day.' : 'The centre is closed on this day.'} />
+          <EmptyState title={t('bs.noSlots')} text={data.slots.length ? t('bs.allFull') : t('bs.closedDay')} />
         )}
         {data && available.length > 0 && (
           <div className="proc-slots" role="radiogroup" aria-label="Time slot">
@@ -142,8 +140,8 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
                   onClick={() => setSlotId(s.id)}
                 >
                   <strong>{s.startTime}</strong>
-                  <span>{s.available ? `${s.remaining} of ${s.capacity} left` : 'Full'}</span>
-                  {s.available && <small>~{minutesLabel(s.estimatedWaitMinutes)} wait</small>}
+                  <span>{s.available ? t('bs.left', { n: s.remaining, cap: s.capacity }) : t('bs.full')}</span>
+                  {s.available && <small>{t('bs.wait', { time: minutesLabel(s.estimatedWaitMinutes) })}</small>}
                 </button>
               ))}
           </div>
@@ -167,18 +165,18 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
             <div className="proc-ready ui-span-2">
               <h4>{t('proc.travel')}</h4>
               <ul>
-                <li>The centre pays <strong>{inr(price.pricePerKg, { decimals: 2 })}/kg</strong> for this crop{quantity > 0 && <> (about {inr(price.pricePerKg * Number(quantity))} for {quantity} kg, before any rejection)</>}.</li>
-                {price.maxMoisturePct != null && <li>Moisture limit <strong>{price.maxMoisturePct}%</strong>. Lots above this may be rejected or cut. Confirm the limit with the centre if unsure.</li>}
-                {slot && <li>Expected wait at this slot: about {minutesLabel(slot.estimatedWaitMinutes)}.</li>}
-                {rain != null && rain >= 50 && <li className="warn">Rain is likely on {fmtDate(date)} ({rain}% chance). Cover your produce; wet grain can fail the moisture check.</li>}
-                {rain != null && rain < 50 && <li>Rain chance on {fmtDate(date)}: {rain}%.</li>}
+                <li>{t('bs.pays', { price: inr(price.pricePerKg, { decimals: 2 }) })}{quantity > 0 && ` ${t('bs.paysFor', { total: inr(price.pricePerKg * Number(quantity)), kg: quantity })}`}</li>
+                {price.maxMoisturePct != null && <li>{t('bs.moisture', { pct: price.maxMoisturePct })}</li>}
+                {slot && <li>{t('bs.expectWait', { time: minutesLabel(slot.estimatedWaitMinutes) })}</li>}
+                {rain != null && rain >= 50 && <li className="warn">{t('bs.rainLikely', { date: fmtDate(date), pct: rain })}</li>}
+                {rain != null && rain < 50 && <li>{t('bs.rainChance', { date: fmtDate(date), pct: rain })}</li>}
               </ul>
-              <p className="proc-hint">A rule-based checklist, not a guarantee of acceptance.</p>
+              <p className="proc-hint">{t('bs.rules')}</p>
             </div>
           )}
           {formError && <p className="ui-field-error ui-span-2" role="alert">{formError}</p>}
           <div className="ui-span-2 proc-book-submit">
-            <span className="proc-hint">{slot ? <>You picked <strong>{fmtDate(date)}, {slot.startTime}</strong></> : 'Pick a slot above.'}</span>
+            <span className="proc-hint">{slot ? t('bs.picked', { when: `${fmtDate(date)}, ${slot.startTime}` }) : t('bs.pickSlotHint')}</span>
             <button type="submit" className="ui-btn ui-btn-primary ui-btn-lg" disabled={busy || !slot}>
               {busy ? '…' : t('proc.confirm')}
             </button>

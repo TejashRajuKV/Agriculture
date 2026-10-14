@@ -4,6 +4,7 @@
 // translator check it before a real launch.
 import { EXTRA } from './extra.js';
 import { EXTRA2 } from './extra2.js';
+import { EXTRA3 } from './extra3.js';
 
 export const LANGUAGES = {
   en: { label: 'English', native: 'English', speech: 'en-IN' },
@@ -320,4 +321,4 @@ export const STRINGS = {
 };
 
 // Merge the newer screens' text into each language
-for (const lang of Object.keys(STRINGS)) { Object.assign(STRINGS[lang], EXTRA[lang]); Object.assign(STRINGS[lang], EXTRA2[lang]); }
+for (const lang of Object.keys(STRINGS)) { Object.assign(STRINGS[lang], EXTRA[lang]); Object.assign(STRINGS[lang], EXTRA2[lang]); Object.assign(STRINGS[lang], EXTRA3[lang]); }

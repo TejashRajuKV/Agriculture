@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { X, AlertTriangle, Inbox, Loader2, CheckCircle2, Circle } from 'lucide-react';
+import { useI18n } from '../../utils/i18n.jsx';
 import './ui.css';
 
 // One colour language for every status in the app (procurement, payments, orders, listings)
@@ -25,9 +26,12 @@ export const statusTone = (status) => Object.keys(TONES).find((t) => TONES[t].in
 export const statusLabel = (status) =>
   LABELS[status] || String(status || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
-export const StatusBadge = ({ status, label, tone, className = '' }) => (
-  <span className={`ui-badge ui-badge-${tone || statusTone(status)} ${className}`}>{label || statusLabel(status)}</span>
-);
+export const StatusBadge = ({ status, label, tone, className = '' }) => {
+  const { t } = useI18n();
+  const key = `status.${status}`;
+  const translated = t(key) === key ? null : t(key);
+  return <span className={`ui-badge ui-badge-${tone || statusTone(status)} ${className}`}>{label || translated || statusLabel(status)}</span>;
+};
 
 export const Modal = ({ title, onClose, children, footer, size = 'md', labelId = 'ui-modal-title' }) => {
   const ref = useRef(null);
@@ -91,7 +95,15 @@ export const ErrorState = ({ error, onRetry }) => (
 
 // Vertical progress timeline; each step: { key, label, done, at, detail }
 export const Timeline = ({ steps }) => {
+  const { t } = useI18n();
   const current = steps.findIndex((s) => !s.done);
+  // Known step keys are translated; anything else (like the decision step) keeps the server's wording
+  const stepLabel = (s) => {
+    if (t(`tl.${s.key}`) !== `tl.${s.key}`) return t(`tl.${s.key}`);
+    // The decision step is worded by the server ("Accepted", "Partially accepted", "Rejected"): match it to a status
+    const status = `status.${String(s.label).toUpperCase().replace(/[\s-]+/g, '_')}`;
+    return t(status) !== status ? t(status) : s.label;
+  };
   return (
     <ol className="ui-timeline">
       {steps.map((s, i) => (
@@ -101,8 +113,8 @@ export const Timeline = ({ steps }) => {
           </span>
           <div className="ui-timeline-body">
             <p className="ui-timeline-label">
-              {s.label}
-              <span className="sr-only">{s.done ? ' (done)' : i === current ? ' (in progress)' : ' (pending)'}</span>
+              {stepLabel(s)}
+              <span className="sr-only"> ({s.done ? t('tl.done') : i === current ? t('tl.current') : t('tl.pending')})</span>
             </p>
             {(s.at || s.detail) && (
               <p className="ui-timeline-meta">

@@ -68,7 +68,7 @@ export const ProcurementScreen = ({ user, initialView, initialBookingId, onBooki
       {view.name === 'detail' && (
         <>
           <button type="button" className="ui-btn ui-btn-ghost proc-back" onClick={() => setView({ name: 'bookings' })}>
-            <ArrowLeft size={16} /> All bookings
+            <ArrowLeft size={16} /> {t('proc.allBookings')}
           </button>
           <BookingDetail bookingId={view.bookingId} />
         </>
@@ -94,14 +94,14 @@ const CentreList = ({ user, search, setSearch, onBook }) => {
       >
         <Search size={18} aria-hidden="true" />
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('proc.search')} aria-label="Search procurement centres" />
-        <button type="submit" className="ui-btn ui-btn-primary ui-btn-sm">Search</button>
+        <button type="submit" className="ui-btn ui-btn-primary ui-btn-sm">{t('proc.search.go')}</button>
       </form>
       <SavedNote savedAt={savedAt} />
-      {!user.location && <p className="proc-hint">Add your village/town to your profile to see distances.</p>}
+      {!user.location && <p className="proc-hint">{t('proc.addLocation')}</p>}
 
       {loading && !data && <LoadingState text="Finding procurement centres…" />}
       {error && !data && <ErrorState error={error} onRetry={reload} />}
-      {data && data.length === 0 && <EmptyState icon={Warehouse} title="No centres found" text="Try a different district or clear the search." />}
+      {data && data.length === 0 && <EmptyState icon={Warehouse} title={t('proc.noCentres')} text={t('proc.noCentresText')} />}
 
       <div className="proc-centre-grid">
         {data?.map((c) => (
@@ -111,16 +111,16 @@ const CentreList = ({ user, search, setSearch, onBook }) => {
                 <h2 className="proc-centre-name">{c.name}</h2>
                 <p className="proc-centre-meta">
                   <MapPin size={14} /> {c.district}, {c.state}
-                  {c.distanceKm != null && <> · {c.distanceKm < 1 ? '< 1' : Math.round(c.distanceKm)} km away</>}
+                  {c.distanceKm != null && ` · ${t('proc.away', { n: c.distanceKm < 1 ? '< 1' : Math.round(c.distanceKm) })}`}
                 </p>
               </div>
-              <StatusBadge status={c.status === 'ACTIVE' ? 'OPEN' : 'CLOSED'} label={c.status === 'ACTIVE' ? 'Open' : 'Closed'} />
+              <StatusBadge status={c.status === 'ACTIVE' ? 'OPEN' : 'CLOSED'} label={c.status === 'ACTIVE' ? t('proc.open') : t('proc.closed')} />
             </div>
 
             <dl className="proc-centre-stats">
-              <div><dt><Clock size={14} /> Hours</dt><dd>{c.openingTime}–{c.closingTime}</dd></div>
-              <div><dt><Users size={14} /> {t('proc.inQueue')}</dt><dd>{c.today.inQueue}{c.today.nowServing ? ` · serving ${c.today.nowServing.slice(-3)}` : ''}</dd></div>
-              <div><dt>Today's capacity left</dt><dd>{c.today.remaining} of {c.today.dailyCapacity}</dd></div>
+              <div><dt><Clock size={14} /> {t('proc.hours')}</dt><dd>{c.openingTime}–{c.closingTime}</dd></div>
+              <div><dt><Users size={14} /> {t('proc.inQueue')}</dt><dd>{c.today.inQueue}{c.today.nowServing ? ` · ${t('proc.serving', { n: c.today.nowServing.slice(-3) })}` : ''}</dd></div>
+              <div><dt>{t('proc.capLeft')}</dt><dd>{t('proc.capLine', { left: c.today.remaining, total: c.today.dailyCapacity })}</dd></div>
               <div><dt>{t('proc.wait')}</dt><dd>{minutesLabel(c.today.estimatedWaitMinutes)}</dd></div>
             </dl>
 
@@ -134,15 +134,15 @@ const CentreList = ({ user, search, setSearch, onBook }) => {
                 ))}
               </ul>
             ) : (
-              <p className="proc-centre-crops">Buys: {c.crops.map((cr) => cr.name).join(', ')}</p>
+              <p className="proc-centre-crops">{t('proc.buys', { crops: c.crops.map((cr) => cr.name).join(', ') })}</p>
             )}
             {c.typicalPayout && (
-              <p className="proc-hint">Payment here usually arrives in about {hoursLabel(c.typicalPayout.hours)} (from the last {c.typicalPayout.sample} paid lots).</p>
+              <p className="proc-hint">{t('proc.payUsually', { time: hoursLabel(c.typicalPayout.hours), n: c.typicalPayout.sample })}</p>
             )}
 
             <div className="proc-centre-foot">
               <span className="proc-next">
-                {c.today.nextAvailableSlot ? <>Next slot today <strong>{c.today.nextAvailableSlot.startTime}</strong></> : 'No more slots today'}
+                {c.today.nextAvailableSlot ? t('proc.nextSlot', { time: c.today.nextAvailableSlot.startTime }) : t('proc.noMoreSlots')}
               </span>
               <button type="button" className="ui-btn ui-btn-primary" disabled={c.status !== 'ACTIVE'} onClick={() => onBook(c)}>
                 {t('proc.book')} <ChevronRight size={16} />
@@ -156,10 +156,11 @@ const CentreList = ({ user, search, setSearch, onBook }) => {
 };
 
 const MyBookings = ({ onOpen }) => {
+  const { t } = useI18n();
   const { data, error, loading, reload, savedAt } = useApi(() => api('/procurement/bookings'), [], { pollMs: 20000, cacheKey: 'bookings' });
   if (loading && !data) return <LoadingState text="Loading your bookings…" />;
   if (error && !data) return <ErrorState error={error} onRetry={reload} />;
-  if (!data?.length) return <EmptyState icon={Ticket} title="No bookings yet" text="Book a slot at a procurement centre to get a token and skip the queue." />;
+  if (!data?.length) return <EmptyState icon={Ticket} title={t('proc.noBookings')} text={t('proc.noBookingsText')} />;
 
   const upcoming = data.filter((b) => ['BOOKED', 'CONFIRMED'].includes(b.status));
   const past = data.filter((b) => !['BOOKED', 'CONFIRMED'].includes(b.status));
@@ -172,7 +173,7 @@ const MyBookings = ({ onOpen }) => {
           <span>{b.center.name} · {fmtDate(b.date)} {b.slot.start}</span>
         </span>
         <span className="proc-booking-status">
-          {b.payment ? <StatusBadge status={b.payment.status} label={`Payment: ${b.payment.status.toLowerCase()}`} /> : <StatusBadge status={b.status === 'COMPLETED' ? 'COMPLETED' : b.queueStatus} />}
+          {b.payment ? <StatusBadge status={b.payment.status} label={t('proc.payLabel', { status: t(`status.${b.payment.status}`) })} /> : <StatusBadge status={b.status === 'COMPLETED' ? 'COMPLETED' : b.queueStatus} />}
           <ChevronRight size={16} aria-hidden="true" />
         </span>
       </button>
@@ -183,12 +184,12 @@ const MyBookings = ({ onOpen }) => {
     <div className="proc-bookings">
       <SavedNote savedAt={savedAt} />
       <section className="ui-card">
-        <h2 className="ui-card-title">Upcoming</h2>
-        {upcoming.length ? <ul className="proc-booking-list">{upcoming.map((b) => <Row key={b.id} b={b} />)}</ul> : <p className="proc-hint">No upcoming bookings.</p>}
+        <h2 className="ui-card-title">{t('proc.upcoming')}</h2>
+        {upcoming.length ? <ul className="proc-booking-list">{upcoming.map((b) => <Row key={b.id} b={b} />)}</ul> : <p className="proc-hint">{t('proc.noUpcoming')}</p>}
       </section>
       <section className="ui-card">
-        <h2 className="ui-card-title">History</h2>
-        {past.length ? <ul className="proc-booking-list">{past.map((b) => <Row key={b.id} b={b} />)}</ul> : <p className="proc-hint">Nothing here yet.</p>}
+        <h2 className="ui-card-title">{t('proc.history')}</h2>
+        {past.length ? <ul className="proc-booking-list">{past.map((b) => <Row key={b.id} b={b} />)}</ul> : <p className="proc-hint">{t('proc.nothing')}</p>}
       </section>
     </div>
   );
