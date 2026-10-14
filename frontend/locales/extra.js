@@ -36,6 +36,8 @@ export const EXTRA = {
     'today.poolSold.detail': 'Keep your straw ready for the pickup.',
     'today.schemeDue.title': '{scheme}: reminder is due',
     'today.schemeSoon.title': '{scheme}: reminder on {date}',
+    'today.rain.title': 'Rain is likely on {date} ({pct}%)',
+    'today.rain.detail': 'You are due at {centre} with {crop}. Cover your produce; wet grain and vegetables can fail the quality check.',
 
     'ledger.title': 'My farm notebook',
     'ledger.sub': 'Note what you spend on each crop and what you earn, and see your profit per acre. Money AgriLoop paid you is added automatically, so you do not type it twice.',
@@ -153,6 +155,8 @@ export const EXTRA = {
     'today.poolSold.detail': 'पिकअप के लिए अपना भूसा तैयार रखें।',
     'today.schemeDue.title': '{scheme}: याद दिलाने का समय हो गया',
     'today.schemeSoon.title': '{scheme}: {date} को याद दिलाना',
+    'today.rain.title': '{date} को बारिश की संभावना है ({pct}%)',
+    'today.rain.detail': 'आपको {centre} पर {crop} के साथ पहुँचना है। उपज ढककर रखें; गीला अनाज और सब्ज़ियाँ गुणवत्ता जाँच में फ़ेल हो सकती हैं।',
 
     'ledger.title': 'मेरी खेती की कॉपी',
     'ledger.sub': 'हर फ़सल पर क्या खर्च किया और क्या कमाया, लिखें और प्रति एकड़ मुनाफ़ा देखें। AgriLoop से मिला पैसा अपने आप जुड़ जाता है, दोबारा लिखना नहीं पड़ता।',
@@ -270,6 +274,8 @@ export const EXTRA = {
     'today.poolSold.detail': 'ಪಿಕಪ್‌ಗಾಗಿ ನಿಮ್ಮ ಹುಲ್ಲನ್ನು ಸಿದ್ಧವಾಗಿಡಿ.',
     'today.schemeDue.title': '{scheme}: ನೆನಪಿಸುವ ಸಮಯ ಬಂದಿದೆ',
     'today.schemeSoon.title': '{scheme}: {date} ರಂದು ನೆನಪಿಸುವುದು',
+    'today.rain.title': '{date} ರಂದು ಮಳೆ ಬರುವ ಸಾಧ್ಯತೆ ಇದೆ ({pct}%)',
+    'today.rain.detail': 'ನೀವು {centre} ಗೆ {crop} ತೆಗೆದುಕೊಂಡು ಹೋಗಬೇಕು. ಉತ್ಪನ್ನವನ್ನು ಮುಚ್ಚಿಡಿ; ಒದ್ದೆ ಧಾನ್ಯ ಮತ್ತು ತರಕಾರಿ ಗುಣಮಟ್ಟ ಪರೀಕ್ಷೆಯಲ್ಲಿ ಅನುತ್ತೀರ್ಣವಾಗಬಹುದು.',
 
     'ledger.title': 'ನನ್ನ ಕೃಷಿ ಪುಸ್ತಕ',
     'ledger.sub': 'ಪ್ರತಿ ಬೆಳೆಗೆ ಏನು ಖರ್ಚು ಮಾಡಿದಿರಿ ಮತ್ತು ಏನು ಗಳಿಸಿದಿರಿ ಎಂದು ಬರೆಯಿರಿ, ಎಕರೆಗೆ ಲಾಭ ನೋಡಿ. AgriLoop ನಿಂದ ಬಂದ ಹಣ ತಾನಾಗಿ ಸೇರುತ್ತದೆ, ಮತ್ತೆ ಬರೆಯಬೇಕಿಲ್ಲ.',
@@ -387,6 +393,8 @@ export const EXTRA = {
     'today.poolSold.detail': 'ਪਿਕਅੱਪ ਲਈ ਆਪਣੀ ਪਰਾਲੀ ਤਿਆਰ ਰੱਖੋ।',
     'today.schemeDue.title': '{scheme}: ਯਾਦ ਦਿਵਾਉਣ ਦਾ ਸਮਾਂ ਹੋ ਗਿਆ',
     'today.schemeSoon.title': '{scheme}: {date} ਨੂੰ ਯਾਦ ਦਿਵਾਉਣਾ',
+    'today.rain.title': '{date} ਨੂੰ ਮੀਂਹ ਦੀ ਸੰਭਾਵਨਾ ਹੈ ({pct}%)',
+    'today.rain.detail': 'ਤੁਸੀਂ {centre} ਤੇ {crop} ਲੈ ਕੇ ਪਹੁੰਚਣਾ ਹੈ। ਉਪਜ ਨੂੰ ਢੱਕ ਕੇ ਰੱਖੋ; ਗਿੱਲਾ ਅਨਾਜ ਅਤੇ ਸਬਜ਼ੀਆਂ ਕੁਆਲਿਟੀ ਜਾਂਚ ਵਿੱਚ ਫ਼ੇਲ ਹੋ ਸਕਦੀਆਂ ਹਨ।',
 
     'ledger.title': 'ਮੇਰੀ ਖੇਤੀ ਕਾਪੀ',
     'ledger.sub': 'ਹਰ ਫ਼ਸਲ ਉੱਤੇ ਕੀ ਖਰਚ ਕੀਤਾ ਅਤੇ ਕੀ ਕਮਾਇਆ, ਲਿਖੋ ਅਤੇ ਪ੍ਰਤੀ ਏਕੜ ਮੁਨਾਫ਼ਾ ਵੇਖੋ। AgriLoop ਤੋਂ ਮਿਲਿਆ ਪੈਸਾ ਆਪਣੇ ਆਪ ਜੁੜ ਜਾਂਦਾ ਹੈ, ਦੁਬਾਰਾ ਲਿਖਣ ਦੀ ਲੋੜ ਨਹੀਂ।',

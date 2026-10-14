@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 process.env.NODE_ENV = 'test';
 process.env.AUTH_SECRET = process.env.TEST_AUTH_SECRET || 'test-secret-that-is-at-least-32-characters-long';
 process.env.DISABLE_GEOCODING = '1';
+process.env.DISABLE_WEATHER = '1'; // tests never call the real forecast service
 const TEST_URI = process.env.TEST_MONGODB_URI || 'mongodb://127.0.0.1:27017/agriloop_test';
 
 export const PASSWORD = 'AgriLoop@2026';

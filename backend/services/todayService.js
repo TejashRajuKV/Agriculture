@@ -8,6 +8,7 @@ import SchemeReminder from '../models/SchemeReminder.js';
 import { MachineBooking } from '../models/Machine.js';
 import { DELAY_REASONS } from './paymentDelays.js';
 import { getGlutAlerts } from './glutService.js';
+import { rainForecast } from './weatherService.js';
 import { SCHEMES } from './schemeCatalog.js';
 import { todayIST, addDays, daysBetween } from '../utils/dates.js';
 
@@ -28,7 +29,7 @@ export const getToday = async (user) => {
   const add = (item) => items.push(item);
 
   const [bookings, payments, orders, reminders, machineOwner, machineRenter, myListings, pools, glut] = await Promise.all([
-    ProcurementBooking.find({ farmer: user._id, active: true, date: { $gte: today } }).sort({ date: 1, slotStart: 1 }).limit(5).populate('center', 'name').populate('crop', 'name'),
+    ProcurementBooking.find({ farmer: user._id, active: true, date: { $gte: today } }).sort({ date: 1, slotStart: 1 }).limit(5).populate('center', 'name lat lng').populate('crop', 'name'),
     Payment.find({ farmer: user._id, status: { $ne: 'PAID' } }).populate({ path: 'procurement', select: 'recordNumber' }).limit(20),
     Order.find({ seller: user._id, status: { $in: ['PENDING', 'READY_FOR_PICKUP'] } }).select('orderNumber status item quantity').limit(20),
     SchemeReminder.find({ user: user._id, sentAt: null, remindOn: { $lte: addDays(today, 7) } }).sort({ remindOn: 1 }).limit(5),
@@ -60,6 +61,25 @@ export const getToday = async (user) => {
     if (hit) {
       const alt = [...hit.lighterDays, ...hit.otherCentres.map((c) => c.name)].slice(0, 2).join(' or ');
       add({ id: `glut-${b._id}`, code: 'glut', params: { date: b.date, kg: hit.bookedKg, crop: hit.crop, centre: hit.centerName, ratio: hit.ratio, quieter: alt }, severity: 'MEDIUM', title: `Your ${b.date} slot is on a heavy day`, detail: `${hit.bookedKg} kg of ${hit.crop} booked at ${hit.centerName}, about ${hit.ratio}× the usual. Expect a long wait.${alt ? ` Quieter: ${alt}.` : ''}`, tab: 'procurement' });
+    }
+  }
+
+  // Rain on a slot day within the next three days: wet produce can fail the moisture check
+  const RAIN_LIMIT = 50;
+  for (const b of bookings) {
+    if (daysBetween(today, b.date) > 3) continue;
+    const f = await rainForecast(b.center?.lat, b.center?.lng, b.date);
+    if (f && f.rainChancePercent >= RAIN_LIMIT) {
+      add({
+        id: `rain-${b._id}`,
+        code: 'rain',
+        params: { date: b.date, pct: f.rainChancePercent, centre: b.center?.name, crop: b.crop?.name },
+        severity: 'MEDIUM',
+        title: `Rain is likely on ${b.date} (${f.rainChancePercent}%)`,
+        detail: `You are due at ${b.center?.name} with ${b.crop?.name}. Cover your produce; wet grain and vegetables can fail the quality check.`,
+        tab: 'procurement',
+        link: { bookingId: String(b._id) }
+      });
     }
   }
 

@@ -30,3 +30,4 @@ Tests book tomorrow's slots, so they pass at any time of day. The older scripts 
 - `ledger.test.js`: farm notebook totals, automatic AgriLoop income, ownership, validation, closing and deleting.
 - `wanted.test.js`: buyer requests, offers with price and stock rules, accepting into a real order, partial fills, failed orders rolling back, privacy and notifications.
 - `today.test.js`: the Today list for farmers (payments, slots, reminders, orders, buyer requests, machines), role limits, ordering.
+- `weather.test.js`: rain forecast lookup (cache, failure, switched off) and the rain warning on the Today list, with the forecast service mocked. Tests never call the real service.
