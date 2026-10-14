@@ -15,8 +15,8 @@ import './ProcurementScreen.css';
 
 // Farmer-facing procurement: find a centre -> book a slot -> track queue, status and payment.
 // `view` / `bookingId` can be set from outside (e.g. opening a notification).
-export const ProcurementScreen = ({ user, initialBookingId, onBookingOpened }) => {
-  const [view, setView] = useState(initialBookingId ? { name: 'detail', bookingId: initialBookingId } : { name: 'centres' });
+export const ProcurementScreen = ({ user, initialView, initialBookingId, onBookingOpened }) => {
+  const [view, setView] = useState(initialBookingId ? { name: 'detail', bookingId: initialBookingId } : initialView === 'payments' ? { name: 'payments' } : { name: 'centres' });
   const [search, setSearch] = useState('');
   const { t } = useI18n();
 

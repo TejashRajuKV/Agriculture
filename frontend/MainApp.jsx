@@ -233,7 +233,7 @@ function AppShell() {
       <EnhancedScrollWrapper className="main-wrapper">
         <main className="main-content">
           {tab === 'dashboard' && <DashboardScreen user={user} onNavigate={navigate} onScanRequest={() => setShowScanner(true)} />}
-          {tab === 'procurement' && <ProcurementScreen user={user} initialBookingId={deepLink.bookingId} onBookingOpened={() => setDeepLink({})} />}
+          {tab === 'procurement' && <ProcurementScreen user={user} initialView={deepLink.view} initialBookingId={deepLink.bookingId} onBookingOpened={() => setDeepLink({})} />}
           {tab === 'desk' && <ManagerProcurementScreen />}
           {tab === 'marketplace' && (
             <MarketplaceScreen key={marketKind} user={user} initialKind={marketKind} onScanRequest={() => setShowScanner(true)} onOrdersRequest={() => navigate('orders')} />

@@ -5,6 +5,7 @@ import { api } from '../utils/apiClient.js';
 import { useApi } from '../utils/hooks.js';
 import { fmtDate, inr, minutesLabel, qty, timeAgo } from '../utils/format.js';
 import { StatusBadge, LoadingState, ErrorState } from '../components/Common/UI.jsx';
+import { TodayCard } from '../components/Common/TodayCard.jsx';
 import './DashboardScreen.css';
 
 // Every number here comes from GET /api/dashboard (the database), refreshed every 20 s
@@ -22,6 +23,7 @@ export const DashboardScreen = ({ user, onNavigate, onScanRequest }) => {
   return (
     <div className="dashboard-container">
       <div className="dashboard-grid">
+        {isFarmer && <TodayCard onNavigate={onNavigate} />}
         {/* Hero */}
         <div className={`welcome-card ${isFarmer ? 'welcome-card-farmer' : 'welcome-card-buyer'}`}>
           <div className="welcome-content">

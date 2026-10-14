@@ -1,0 +1,12 @@
+.today-card { grid-column: 1 / -1; background: #fff; border: 1px solid var(--color-border); border-radius: 18px; padding: 16px 18px; box-shadow: var(--shadow-sm); display: grid; gap: 10px; }
+.today-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.today-head h2 { margin: 0; font-size: 1.1rem; display: flex; gap: 8px; align-items: center; }
+.today-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.today-item { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: #fafcf7; cursor: pointer; font: inherit; }
+.today-item:hover { background: #f1f7ec; }
+.today-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #7fb98a; }
+.today-item.high .today-dot { background: #c2452a; }
+.today-item.medium .today-dot { background: #d9a441; }
+.today-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.today-text small { color: var(--color-text-muted); font-size: 0.84rem; }
+.today-clear { margin: 0; display: flex; gap: 8px; align-items: center; color: #2f6f3e; }
