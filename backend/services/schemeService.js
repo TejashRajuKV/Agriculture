@@ -28,6 +28,7 @@ export const listSchemes = async (user) => {
     tip: s.tip,
     applies: appliesIn(s, state),
     notAvailableNote: appliesIn(s, state) ? null : `${state} does not take part in this scheme.`,
+    notAvailableState: appliesIn(s, state) ? null : state,
     // Typical dates are only suggestions for the reminder form
     suggestedDates: s.windows.map((w) => ({ label: w.label, date: nextOccurrence(w.month, w.day) })),
     reminders: mine.filter((r) => r.schemeId === s.id).map((r) => ({ id: String(r._id), remindOn: r.remindOn, note: r.note }))
