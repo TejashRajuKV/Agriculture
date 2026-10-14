@@ -97,7 +97,20 @@ function AppShell() {
   const [showProfile, setShowProfile] = useState(false);
   const [currentSeason, setCurrentSeason] = useState('spring');
 
-  const goHome = useCallback((u) => setActiveTab(navFor(u.role).primary[0] || 'about'), []);
+  const goHome = useCallback((u) => {
+    // Someone who came from a shared listing link lands on that listing (buyers and sellers have a marketplace)
+    let shared = null;
+    try {
+      // Read, not remove: it is cleared once the listing has actually been opened (see onListingOpened)
+      shared = sessionStorage.getItem('agriloop_open_listing');
+    } catch { /* storage unavailable */ }
+    if (shared && navFor(u.role).primary.concat(navFor(u.role).more).includes('marketplace')) {
+      setDeepLink({ listingId: shared });
+      setActiveTab('marketplace');
+      return;
+    }
+    setActiveTab(navFor(u.role).primary[0] || 'about');
+  }, []);
 
   const signOut = useCallback((message) => {
     logout();
@@ -108,8 +121,12 @@ function AppShell() {
   }, []);
 
   // Restore the session from the saved token
+  const restoredRef = useRef(false);
   useEffect(() => {
     setUnauthorizedHandler(() => signOut('Your session expired. Please log in again.'));
+    // Once only: a second pass (React dev mode runs effects twice) would send the person home after a deep link opened
+    if (restoredRef.current) return;
+    restoredRef.current = true;
     currentUser().then((u) => {
       if (u) {
         setUser(u);
@@ -236,7 +253,7 @@ function AppShell() {
           {tab === 'procurement' && <ProcurementScreen user={user} initialView={deepLink.view} initialBookingId={deepLink.bookingId} onBookingOpened={() => setDeepLink({})} />}
           {tab === 'desk' && <ManagerProcurementScreen />}
           {tab === 'marketplace' && (
-            <MarketplaceScreen key={marketKind} user={user} initialKind={marketKind} onScanRequest={() => setShowScanner(true)} onOrdersRequest={() => navigate('orders')} />
+            <MarketplaceScreen key={`${marketKind}-${deepLink.listingId || ''}`} user={user} initialKind={marketKind} initialListingId={deepLink.listingId} onListingOpened={() => { try { sessionStorage.removeItem('agriloop_open_listing'); } catch { /* storage unavailable */ } }} onScanRequest={() => setShowScanner(true)} onOrdersRequest={() => navigate('orders')} />
           )}
           {tab === 'fpo' && <FpoScreen />}
           {tab === 'logistics' && <LogisticsScreen />}

@@ -46,7 +46,7 @@ export const PublicListingScreen = ({ id }) => {
               <li>Sold by {l.seller.firstName}{l.seller.type === 'FPO' ? ' (farmer producer organisation)' : ''}</li>
             </ul>
             {l.description && <p>{l.description}</p>}
-            <a className="pub-btn" href="/">Log in or sign up as a buyer to order</a>
+            <a className="pub-btn" href="/" onClick={() => { try { sessionStorage.setItem('agriloop_open_listing', l.id); } catch { /* the app still opens, just not on this listing */ } }}>Log in or sign up as a buyer to order</a>
             <p className="pub-note">Payment is on delivery. Contact details stay private until an order is placed.</p>
           </section>
         )}
