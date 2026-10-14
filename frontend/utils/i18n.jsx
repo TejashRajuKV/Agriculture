@@ -27,7 +27,7 @@ export const LanguageProvider = ({ children }) => {
     // {name} placeholders; missing keys fall back to English, then to the key text
     const t = (key, vars) => {
       let text = STRINGS[lang]?.[key] ?? STRINGS.en[key] ?? key;
-      if (vars) for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, v);
+      if (vars) for (const [k, v] of Object.entries(vars)) text = text.split(`{${k}}`).join(v);
       return text;
     };
     return { lang, setLang, t, speechLang: LANGUAGES[lang].speech };

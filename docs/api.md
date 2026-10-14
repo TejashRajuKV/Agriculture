@@ -158,7 +158,7 @@ Income that AgriLoop already paid (a PAID procurement lot, or a delivered and pa
 The buyer sees every offer on their request; a seller sees only their own.
 
 ## Today list (farmer, FPO)
-`GET /dashboard/today`: up to 8 items, most urgent first, each `{ id, severity: HIGH|MEDIUM|INFO, title, detail, tab, link }`. Built from live data: today's and upcoming slots, heavy-arrival alerts that hit a booked slot, failed or stuck payments (with the delay reason's advice), orders to accept, machine requests, buyer requests for crops the farmer has listed (until they offer), village pools needing a decision, and scheme reminders due within a week. No data, no item.
+`GET /dashboard/today`: up to 8 items, most urgent first, each `{ id, code, params, severity: HIGH|MEDIUM|INFO, title, detail, tab, link }` (`code` and `params` let the app show the sentence in the farmer's language; `title` and `detail` are the English fallback). Built from live data: today's and upcoming slots, heavy-arrival alerts that hit a booked slot, failed or stuck payments (with the delay reason's advice), orders to accept, machine requests, buyer requests for crops the farmer has listed (until they offer), village pools needing a decision, and scheme reminders due within a week. No data, no item.
 
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

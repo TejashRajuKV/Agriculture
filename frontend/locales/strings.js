@@ -2,6 +2,8 @@
 // language falls back to English, so a screen never shows a raw key.
 // NOTE: the non-English text was written without a native-speaker review. Have a farmer or a
 // translator check it before a real launch.
+import { EXTRA } from './extra.js';
+
 export const LANGUAGES = {
   en: { label: 'English', native: 'English', speech: 'en-IN' },
   hi: { label: 'Hindi', native: 'हिन्दी', speech: 'hi-IN' },
@@ -315,3 +317,6 @@ export const STRINGS = {
     'lang.label': 'ਭਾਸ਼ਾ'
   }
 };
+
+// Merge the newer screens' text into each language
+for (const lang of Object.keys(STRINGS)) Object.assign(STRINGS[lang], EXTRA[lang]);

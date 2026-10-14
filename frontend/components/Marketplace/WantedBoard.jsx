@@ -5,12 +5,14 @@ import { useApi, useAction } from '../../utils/hooks.js';
 import { fmtDate, inr, qty, todayIST, addDaysIso } from '../../utils/format.js';
 import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../Common/UI.jsx';
 import { useToast } from '../Common/Toast.jsx';
+import { useI18n } from '../../utils/i18n.jsx';
 import './WantedBoard.css';
 
 const SELLERS = ['FARMER', 'FPO'];
 
 // Buyers say what they need; farmers answer with one of their own listings. Accepting places a normal order.
 export const WantedBoard = ({ user, onOrdersRequest }) => {
+  const { t } = useI18n();
   const isBuyer = user.role === 'BUYER';
   const [view, setView] = useState(isBuyer ? 'mine' : 'board');
   const [adding, setAdding] = useState(false);
@@ -20,22 +22,22 @@ export const WantedBoard = ({ user, onOrdersRequest }) => {
     <div className="wanted">
       <div className="wanted-top">
         <p className="ui-page-sub">
-          {isBuyer ? 'Tell farmers what you need. They answer with their own listings, and you accept the offer you like. It becomes a normal order.' : 'Buyers post what they need. Offer one of your own listings, and the buyer can accept it as an order.'}
+          {isBuyer ? t('wanted.subBuyer') : t('wanted.subSeller')}
         </p>
         <div className="wanted-actions">
           {isBuyer && (
             <div className="ui-tabs" role="tablist" aria-label="Requests">
-              <button role="tab" aria-selected={view === 'mine'} className={`ui-tab ${view === 'mine' ? 'active' : ''}`} onClick={() => setView('mine')}>My requests</button>
-              <button role="tab" aria-selected={view === 'board'} className={`ui-tab ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')}>All open</button>
+              <button role="tab" aria-selected={view === 'mine'} className={`ui-tab ${view === 'mine' ? 'active' : ''}`} onClick={() => setView('mine')}>{t('wanted.mine')}</button>
+              <button role="tab" aria-selected={view === 'board'} className={`ui-tab ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')}>{t('wanted.all')}</button>
             </div>
           )}
-          {isBuyer && <button type="button" className="ui-btn ui-btn-primary" onClick={() => setAdding((a) => !a)}><Plus size={16} /> Post a request</button>}
+          {isBuyer && <button type="button" className="ui-btn ui-btn-primary" onClick={() => setAdding((a) => !a)}><Plus size={16} /> {t('wanted.post')}</button>}
         </div>
       </div>
       {adding && <NewRequest user={user} onDone={() => { setAdding(false); setView('mine'); reload({ quiet: true }); }} />}
       {loading && !data && <LoadingState text="Loading requests…" />}
       {error && !data && <ErrorState error={error} onRetry={reload} />}
-      {data && !data.length && <EmptyState icon={Megaphone} title={view === 'mine' ? 'No requests yet' : 'No open requests'} text={view === 'mine' ? 'Post what you need and farmers will offer.' : 'Check back soon.'} />}
+      {data && !data.length && <EmptyState icon={Megaphone} title={view === 'mine' ? t('wanted.emptyTitle') : t('wanted.emptyBoardTitle')} text={view === 'mine' ? t('wanted.emptyText') : t('wanted.emptyBoardText')} />}
       <div className="wanted-grid">
         {data?.map((w) => <Card key={w.id} w={w} user={user} onChange={() => reload({ quiet: true })} onOrdersRequest={onOrdersRequest} />)}
       </div>
@@ -44,6 +46,7 @@ export const WantedBoard = ({ user, onOrdersRequest }) => {
 };
 
 const NewRequest = ({ user, onDone }) => {
+  const { t } = useI18n();
   const toast = useToast();
   const [busy, run] = useAction();
   const crops = useApi(() => api('/crops'), []);
@@ -61,18 +64,19 @@ const NewRequest = ({ user, onDone }) => {
   };
   return (
     <form className="ui-card ui-form-grid" onSubmit={submit} noValidate>
-      <label className="ui-field"><span>Crop</span><select value={f.cropId || crops.data?.[0]?.id || ''} onChange={set('cropId')}>{crops.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      <label className="ui-field"><span>How many kg</span><input type="number" min="1" inputMode="numeric" value={f.quantityKg} onChange={set('quantityKg')} /></label>
-      <label className="ui-field"><span>Highest price (₹ per kg, optional)</span><input type="number" min="0" step="0.5" inputMode="decimal" value={f.maxPricePerKg} onChange={set('maxPricePerKg')} /></label>
-      <label className="ui-field"><span>Needed by</span><input type="date" min={todayIST()} value={f.neededBy} onChange={set('neededBy')} /></label>
-      <label className="ui-field ui-span-2"><span>Delivery address</span><input value={f.deliveryAddress} onChange={set('deliveryAddress')} placeholder={user.location || 'Where should it be delivered?'} /></label>
-      <label className="ui-field ui-span-2"><span>Notes (size, packing, repeat orders…)</span><input maxLength={300} value={f.notes} onChange={set('notes')} /></label>
-      <div className="ui-span-2"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy || !f.quantityKg || !f.deliveryAddress}>Post request</button></div>
+      <label className="ui-field"><span>{t('ledger.crop')}</span><select value={f.cropId || crops.data?.[0]?.id || ''} onChange={set('cropId')}>{crops.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <label className="ui-field"><span>{t('wanted.form.kg')}</span><input type="number" min="1" inputMode="numeric" value={f.quantityKg} onChange={set('quantityKg')} /></label>
+      <label className="ui-field"><span>{t('wanted.form.price')}</span><input type="number" min="0" step="0.5" inputMode="decimal" value={f.maxPricePerKg} onChange={set('maxPricePerKg')} /></label>
+      <label className="ui-field"><span>{t('wanted.form.date')}</span><input type="date" min={todayIST()} value={f.neededBy} onChange={set('neededBy')} /></label>
+      <label className="ui-field ui-span-2"><span>{t('wanted.form.address')}</span><input value={f.deliveryAddress} onChange={set('deliveryAddress')} placeholder={user.location || 'Where should it be delivered?'} /></label>
+      <label className="ui-field ui-span-2"><span>{t('wanted.form.notes')}</span><input maxLength={300} value={f.notes} onChange={set('notes')} /></label>
+      <div className="ui-span-2"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy || !f.quantityKg || !f.deliveryAddress}>{t('wanted.form.submit')}</button></div>
     </form>
   );
 };
 
 const Card = ({ w, user, onChange, onOrdersRequest }) => {
+  const { t } = useI18n();
   const toast = useToast();
   const [busy, run] = useAction();
   const [offering, setOffering] = useState(false);
@@ -88,24 +92,24 @@ const Card = ({ w, user, onChange, onOrdersRequest }) => {
     <article className="ui-card wanted-card">
       <div className="wanted-head">
         <div>
-          <h3>{w.crop.name} · {qty(w.remainingKg)}{w.remainingKg !== w.quantityKg ? ` of ${qty(w.quantityKg)} still needed` : ' wanted'}</h3>
+          <h3>{w.remainingKg !== w.quantityKg ? t('wanted.linePartial', { crop: w.crop.name, left: w.remainingKg, total: w.quantityKg }) : t('wanted.line', { crop: w.crop.name, kg: w.remainingKg })}</h3>
           <p className="proc-hint">{w.buyer.name}{w.place ? ` · ${w.place}` : ''}</p>
         </div>
-        <StatusBadge status={w.status === 'OPEN' && w.expired ? 'CANCELLED' : w.status} label={w.expired ? 'date passed' : w.status.toLowerCase()} />
+        <StatusBadge status={w.status === 'OPEN' && w.expired ? 'CANCELLED' : w.status} label={w.expired ? t('wanted.status.passed') : t(`wanted.status.${w.status.toLowerCase()}`)} />
       </div>
-      <p className="wanted-meta"><CalendarClock size={14} /> Needed by {fmtDate(w.neededBy)}{open ? ` (${w.daysLeft === 0 ? 'today' : `${w.daysLeft} day${w.daysLeft === 1 ? '' : 's'}`})` : ''}{w.maxPricePerKg != null ? ` · up to ${inr(w.maxPricePerKg, { decimals: 2 })}/kg` : ''}</p>
+      <p className="wanted-meta"><CalendarClock size={14} /> {t('wanted.neededBy', { date: fmtDate(w.neededBy) })}{w.maxPricePerKg != null ? ` · ${t('wanted.upTo', { price: inr(w.maxPricePerKg, { decimals: 2 }) })}` : ''}</p>
       {w.notes && <p className="proc-hint">{w.notes}</p>}
 
       {/* Seller: their own offer */}
       {myOffer && (
-        <p className="wanted-offer">Your offer: {qty(myOffer.quantityKg)} at {inr(myOffer.pricePerKg, { decimals: 2 })}/kg, waiting for the buyer.{' '}
-          <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => act(() => api(`/wanted/${w.id}/offers/mine`, { method: 'DELETE' }), 'Offer withdrawn.')}>Withdraw</button>
+        <p className="wanted-offer">{t('wanted.yourOffer', { kg: myOffer.quantityKg, price: inr(myOffer.pricePerKg, { decimals: 2 }) })}{' '}
+          <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => act(() => api(`/wanted/${w.id}/offers/mine`, { method: 'DELETE' }), 'Offer withdrawn.')}>{t('wanted.withdraw')}</button>
         </p>
       )}
       {isSeller && open && !myOffer && !w.mine && (
         offering
           ? <OfferForm w={w} onDone={() => { setOffering(false); onChange(); }} onCancel={() => setOffering(false)} />
-          : <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={() => setOffering(true)}>Make an offer</button>
+          : <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" onClick={() => setOffering(true)}>{t('wanted.offer')}</button>
       )}
 
       {/* Buyer: offers received */}
@@ -117,8 +121,8 @@ const Card = ({ w, user, onChange, onOrdersRequest }) => {
               {o.status === 'PENDING' && open ? (
                 <span className="wanted-actions">
                   <button type="button" className="ui-btn ui-btn-primary ui-btn-sm" disabled={busy || o.quantityKg > w.remainingKg} title={o.quantityKg > w.remainingKg ? 'More than you still need' : ''}
-                    onClick={() => window.confirm(`Order ${qty(o.quantityKg)} from ${o.seller.name} for ${inr(o.quantityKg * o.pricePerKg)}? Payment is on delivery.`) && act(() => api(`/wanted/${w.id}/offers/${o.id}/accept`, { method: 'POST' }), 'Order placed. See Orders.')}>Accept</button>
-                  <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => act(() => api(`/wanted/${w.id}/offers/${o.id}/reject`, { method: 'POST' }), 'Offer declined.')}>Decline</button>
+                    onClick={() => window.confirm(`Order ${qty(o.quantityKg)} from ${o.seller.name} for ${inr(o.quantityKg * o.pricePerKg)}? Payment is on delivery.`) && act(() => api(`/wanted/${w.id}/offers/${o.id}/accept`, { method: 'POST' }), 'Order placed. See Orders.')}>{t('wanted.accept')}</button>
+                  <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => act(() => api(`/wanted/${w.id}/offers/${o.id}/reject`, { method: 'POST' }), 'Offer declined.')}>{t('wanted.decline')}</button>
                 </span>
               ) : (
                 <span>{o.status === 'ACCEPTED' ? <button type="button" className="ui-btn ui-btn-outline ui-btn-sm" onClick={onOrdersRequest}>Ordered · view</button> : <StatusBadge status={o.status === 'REJECTED' ? 'CANCELLED' : 'PENDING'} label={o.status.toLowerCase()} />}</span>
@@ -127,9 +131,9 @@ const Card = ({ w, user, onChange, onOrdersRequest }) => {
           ))}
         </ul>
       )}
-      {w.mine && w.offers.length === 0 && open && <p className="proc-hint">No offers yet. Farmers are told when a request matches their crop.</p>}
+      {w.mine && w.offers.length === 0 && open && <p className="proc-hint">{t('wanted.noOffers')}</p>}
       {w.mine && open && (
-        <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => window.confirm('Close this request?') && act(() => api(`/wanted/${w.id}/cancel`, { method: 'POST' }), 'Request closed.')}>Close request</button>
+        <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => window.confirm('Close this request?') && act(() => api(`/wanted/${w.id}/cancel`, { method: 'POST' }), 'Request closed.')}>{t('wanted.close')}</button>
       )}
     </article>
   );
@@ -138,6 +142,7 @@ const Card = ({ w, user, onChange, onOrdersRequest }) => {
 const KG = { kg: 1, quintal: 100, ton: 1000 };
 
 const OfferForm = ({ w, onDone, onCancel }) => {
+  const { t } = useI18n();
   const toast = useToast();
   const [busy, run] = useAction();
   const mine = useApi(() => api('/marketplace/listings?mine=true&kind=PRODUCE'), []);
@@ -174,8 +179,8 @@ const OfferForm = ({ w, onDone, onCancel }) => {
       {tooPricey && <p className="ui-field-error">Your listing is {inr(perKg, { decimals: 2 })}/kg; the buyer pays at most {inr(w.maxPricePerKg, { decimals: 2 })}/kg. Lower the listing price first.</p>}
       <p className="proc-hint">The offer uses your listing's price. If the buyer accepts, a normal order is placed and payment is on delivery.</p>
       <div className="wanted-actions">
-        <button type="submit" className="ui-btn ui-btn-primary ui-btn-sm" disabled={busy || !quantityKg || tooPricey}>Send offer</button>
-        <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="ui-btn ui-btn-primary ui-btn-sm" disabled={busy || !quantityKg || tooPricey}>{t('wanted.send')}</button>
+        <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={onCancel}>{t('wanted.cancel')}</button>
       </div>
     </form>
   );

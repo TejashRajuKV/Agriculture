@@ -44,6 +44,8 @@ export const getToday = async (user) => {
     const isToday = b.date === today;
     add({
       id: `booking-${b._id}`,
+      code: isToday ? 'slotToday' : 'slotLater',
+      params: { time: b.slotStart, centre: b.center?.name, token: b.tokenNumber, kg: b.estimatedQuantity, crop: b.crop?.name, date: b.date, hint: isToday && b.queue?.status === 'NOT_JOINED' ? 1 : 0 },
       severity: isToday ? 'HIGH' : 'INFO',
       title: `${isToday ? 'Your slot is today' : `Slot ${dayWord(b.date, today)}`}: ${b.slotStart} at ${b.center?.name}`,
       detail: `Token ${b.tokenNumber} · ${b.estimatedQuantity} kg ${b.crop?.name}.${isToday && b.queue?.status === 'NOT_JOINED' ? ' Press "I\'ve arrived" when you reach the centre.' : ''}`,
@@ -57,7 +59,7 @@ export const getToday = async (user) => {
     const hit = glut.alerts.find((a) => a.centerId === String(b.center?._id) && a.cropId === String(b.crop?._id) && a.date === b.date);
     if (hit) {
       const alt = [...hit.lighterDays, ...hit.otherCentres.map((c) => c.name)].slice(0, 2).join(' or ');
-      add({ id: `glut-${b._id}`, severity: 'MEDIUM', title: `Your ${b.date} slot is on a heavy day`, detail: `${hit.bookedKg} kg of ${hit.crop} booked at ${hit.centerName}, about ${hit.ratio}× the usual. Expect a long wait.${alt ? ` Quieter: ${alt}.` : ''}`, tab: 'procurement' });
+      add({ id: `glut-${b._id}`, code: 'glut', params: { date: b.date, kg: hit.bookedKg, crop: hit.crop, centre: hit.centerName, ratio: hit.ratio, quieter: alt }, severity: 'MEDIUM', title: `Your ${b.date} slot is on a heavy day`, detail: `${hit.bookedKg} kg of ${hit.crop} booked at ${hit.centerName}, about ${hit.ratio}× the usual. Expect a long wait.${alt ? ` Quieter: ${alt}.` : ''}`, tab: 'procurement' });
     }
   }
 
@@ -66,27 +68,27 @@ export const getToday = async (user) => {
     const ageH = (now - new Date(p.processingAt || p.createdAt).getTime()) / HOURS;
     const reason = p.delayCode && DELAY_REASONS[p.delayCode];
     if (p.status === 'FAILED' || reason) {
-      add({ id: `pay-${p._id}`, severity: 'HIGH', title: `Payment of ${inr(p.amount)} is held up`, detail: reason ? `${reason.label}. ${reason.farmerAction}` : `${p.failureReason || 'The transfer failed'}. The centre will retry.`, tab: 'procurement', link: { view: 'payments' } });
+      add({ id: `pay-${p._id}`, code: 'payHeld', params: { amount: inr(p.amount), reasonCode: p.delayCode || '' }, severity: 'HIGH', title: `Payment of ${inr(p.amount)} is held up`, detail: reason ? `${reason.label}. ${reason.farmerAction}` : `${p.failureReason || 'The transfer failed'}. The centre will retry.`, tab: 'procurement', link: { view: 'payments' } });
     } else if (ageH > 48) {
-      add({ id: `pay-${p._id}`, severity: 'MEDIUM', title: `Payment of ${inr(p.amount)} is still processing`, detail: `It has been ${Math.round(ageH / 24)} days. Payments at your centre usually arrive faster; ask the centre if it does not come soon.`, tab: 'procurement', link: { view: 'payments' } });
+      add({ id: `pay-${p._id}`, code: 'payStuck', params: { amount: inr(p.amount), days: Math.round(ageH / 24) }, severity: 'MEDIUM', title: `Payment of ${inr(p.amount)} is still processing`, detail: `It has been ${Math.round(ageH / 24)} days. Payments at your centre usually arrive faster; ask the centre if it does not come soon.`, tab: 'procurement', link: { view: 'payments' } });
     }
   }
 
   // Orders to act on
   const pending = orders.filter((o) => o.status === 'PENDING');
-  if (pending.length) add({ id: 'orders-pending', severity: 'HIGH', title: `${pending.length} new order${pending.length === 1 ? '' : 's'} to accept`, detail: pending.slice(0, 3).map((o) => `${o.orderNumber} (${o.quantity} ${o.item.unit} ${o.item.title})`).join(', '), tab: 'orders' });
+  if (pending.length) add({ id: 'orders-pending', code: 'ordersPending', params: { n: pending.length }, severity: 'HIGH', title: `${pending.length} new order${pending.length === 1 ? '' : 's'} to accept`, detail: pending.slice(0, 3).map((o) => `${o.orderNumber} (${o.quantity} ${o.item.unit} ${o.item.title})`).join(', '), tab: 'orders' });
   const ready = orders.filter((o) => o.status === 'READY_FOR_PICKUP');
-  if (ready.length) add({ id: 'orders-ready', severity: 'INFO', title: `${ready.length} order${ready.length === 1 ? '' : 's'} ready for pickup`, detail: 'Keep them ready for the delivery vehicle.', tab: 'orders' });
+  if (ready.length) add({ id: 'orders-ready', code: 'ordersReady', params: { n: ready.length }, severity: 'INFO', title: `${ready.length} order${ready.length === 1 ? '' : 's'} ready for pickup`, detail: 'Keep them ready for the delivery vehicle.', tab: 'orders' });
 
   // Machines
-  if (machineOwner.length) add({ id: 'machine-req', severity: 'MEDIUM', title: `${machineOwner.length} machine rental request${machineOwner.length === 1 ? '' : 's'} waiting`, detail: machineOwner.slice(0, 3).map((m) => `${m.renterName} wants ${m.machineName} ${dayWord(m.date, today)}`).join('; '), tab: 'machines' });
-  for (const m of machineRenter) add({ id: `machine-${m._id}`, severity: 'INFO', title: `${m.machineName} is booked for you ${dayWord(m.date, today)}`, detail: 'Pay the owner directly.', tab: 'machines' });
+  if (machineOwner.length) add({ id: 'machine-req', code: 'machineReq', params: { n: machineOwner.length }, severity: 'MEDIUM', title: `${machineOwner.length} machine rental request${machineOwner.length === 1 ? '' : 's'} waiting`, detail: machineOwner.slice(0, 3).map((m) => `${m.renterName} wants ${m.machineName} ${dayWord(m.date, today)}`).join('; '), tab: 'machines' });
+  for (const m of machineRenter) add({ id: `machine-${m._id}`, code: 'machineBooked', params: { machine: m.machineName, date: m.date }, severity: 'INFO', title: `${m.machineName} is booked for you ${dayWord(m.date, today)}`, detail: 'Pay the owner directly.', tab: 'machines' });
 
   // Buyers asking for what I have listed
   const myCrops = [...new Set(myListings.map((l) => String(l.crop)))];
   if (myCrops.length) {
     const wanted = await WantedRequest.find({ status: 'OPEN', neededBy: { $gte: today }, crop: { $in: myCrops }, 'offers.seller': { $ne: user._id } }).select('cropName quantityKg neededBy').limit(5);
-    if (wanted.length) add({ id: 'wanted', severity: 'MEDIUM', title: `${wanted.length} buyer request${wanted.length === 1 ? '' : 's'} for crops you have listed`, detail: wanted.slice(0, 3).map((w) => `${w.quantityKg} kg ${w.cropName} by ${w.neededBy}`).join('; '), tab: 'marketplace', link: { kind: 'WANTED' } });
+    if (wanted.length) add({ id: 'wanted', code: 'wanted', params: { n: wanted.length }, severity: 'MEDIUM', title: `${wanted.length} buyer request${wanted.length === 1 ? '' : 's'} for crops you have listed`, detail: wanted.slice(0, 3).map((w) => `${w.quantityKg} kg ${w.cropName} by ${w.neededBy}`).join('; '), tab: 'marketplace', link: { kind: 'WANTED' } });
   }
 
   // Village pools
@@ -94,19 +96,19 @@ export const getToday = async (user) => {
     const mine = String(p.coordinator) === String(user._id);
     const total = p.members.reduce((s, m) => s + m.tonnes, 0);
     if (mine && p.status === 'OPEN' && p.bids.some((b) => b.status === 'PENDING') && total >= p.minTonnes) {
-      add({ id: `pool-bid-${p._id}`, severity: 'HIGH', title: `Bids on ${p.name}`, detail: `${p.bids.filter((b) => b.status === 'PENDING').length} waiting for your decision.`, tab: 'marketplace', link: { kind: 'POOLS' } });
+      add({ id: `pool-bid-${p._id}`, code: 'poolBids', params: { pool: p.name, n: p.bids.filter((b) => b.status === 'PENDING').length }, severity: 'HIGH', title: `Bids on ${p.name}`, detail: `${p.bids.filter((b) => b.status === 'PENDING').length} waiting for your decision.`, tab: 'marketplace', link: { kind: 'POOLS' } });
     } else if (p.status === 'OPEN') {
       const left = daysBetween(today, p.deadline);
-      if (left >= 0 && left <= 3 && total < p.minTonnes) add({ id: `pool-${p._id}`, severity: 'INFO', title: `${p.name} closes ${left === 0 ? 'today' : `in ${left} day${left === 1 ? '' : 's'}`}`, detail: `${Math.round((p.minTonnes - total) * 10) / 10} t more are needed before buyers can bid.`, tab: 'marketplace', link: { kind: 'POOLS' } });
+      if (left >= 0 && left <= 3 && total < p.minTonnes) add({ id: `pool-${p._id}`, code: 'poolClosing', params: { pool: p.name, date: p.deadline, t: Math.round((p.minTonnes - total) * 10) / 10 }, severity: 'INFO', title: `${p.name} closes ${left === 0 ? 'today' : `in ${left} day${left === 1 ? '' : 's'}`}`, detail: `${Math.round((p.minTonnes - total) * 10) / 10} t more are needed before buyers can bid.`, tab: 'marketplace', link: { kind: 'POOLS' } });
     } else if (p.status === 'RESERVED') {
-      add({ id: `pool-res-${p._id}`, severity: 'INFO', title: `${p.name} is sold`, detail: 'Keep your straw ready for the pickup.', tab: 'marketplace', link: { kind: 'POOLS' } });
+      add({ id: `pool-res-${p._id}`, code: 'poolSold', params: { pool: p.name }, severity: 'INFO', title: `${p.name} is sold`, detail: 'Keep your straw ready for the pickup.', tab: 'marketplace', link: { kind: 'POOLS' } });
     }
   }
 
   // Scheme reminders coming up (the server also sends them as notifications on the day)
   for (const r of reminders) {
     const scheme = SCHEMES.find((s) => s.id === r.schemeId);
-    add({ id: `scheme-${r._id}`, severity: r.remindOn <= today ? 'MEDIUM' : 'INFO', title: `${scheme?.name || 'Scheme'} ${r.remindOn <= today ? 'reminder is due' : `reminder ${dayWord(r.remindOn, today)}`}`, detail: r.note || scheme?.tip || '', tab: 'schemes' });
+    add({ id: `scheme-${r._id}`, code: r.remindOn <= today ? 'schemeDue' : 'schemeSoon', params: { scheme: scheme?.name || '', date: r.remindOn }, severity: r.remindOn <= today ? 'MEDIUM' : 'INFO', title: `${scheme?.name || 'Scheme'} ${r.remindOn <= today ? 'reminder is due' : `reminder ${dayWord(r.remindOn, today)}`}`, detail: r.note || scheme?.tip || '', tab: 'schemes' });
   }
 
   items.sort((a, b) => RANK[a.severity] - RANK[b.severity]);

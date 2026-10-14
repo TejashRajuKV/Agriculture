@@ -8,6 +8,7 @@ import { useToast } from '../components/Common/Toast.jsx';
 import { ResidueMarket } from '../components/Marketplace/ResidueMarket.jsx';
 import { ProduceListingForm } from '../components/Marketplace/ProduceListingForm.jsx';
 import { WantedBoard } from '../components/Marketplace/WantedBoard.jsx';
+import { useI18n } from '../utils/i18n.jsx';
 import { PoolsMarket } from '../components/Marketplace/PoolsMarket.jsx';
 import { OrderDialog } from '../components/Marketplace/OrderDialog.jsx';
 import './ProcurementScreen.css';
@@ -18,6 +19,7 @@ const CROP_EMOJI = { Tomato: '🍅', Onion: '🧅', Potato: '🥔', Paddy: '🌾
 // One marketplace, two kinds: fresh produce (fixed price + orders) and crop residue (bidding)
 export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initialKind = 'PRODUCE' }) => {
   const [kind, setKind] = useState(initialKind);
+  const { t } = useI18n();
   return (
     <div className="marketplace-container">
       <div className="marketplace-header">
@@ -27,16 +29,16 @@ export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initia
         </div>
         <div className="ui-tabs" role="tablist" aria-label="Marketplace section">
           <button role="tab" aria-selected={kind === 'PRODUCE'} className={`ui-tab ${kind === 'PRODUCE' ? 'active' : ''}`} onClick={() => setKind('PRODUCE')}>
-            Fresh produce
+            {t('tab.produce')}
           </button>
           <button role="tab" aria-selected={kind === 'RESIDUE'} className={`ui-tab ${kind === 'RESIDUE' ? 'active' : ''}`} onClick={() => setKind('RESIDUE')}>
-            Crop residue
+            {t('tab.residue')}
           </button>
           <button role="tab" aria-selected={kind === 'POOLS'} className={`ui-tab ${kind === 'POOLS' ? 'active' : ''}`} onClick={() => setKind('POOLS')}>
-            Village pools
+            {t('tab.pools')}
           </button>
           <button role="tab" aria-selected={kind === 'WANTED'} className={`ui-tab ${kind === 'WANTED' ? 'active' : ''}`} onClick={() => setKind('WANTED')}>
-            Buyers want
+            {t('tab.wanted')}
           </button>
         </div>
       </div>
