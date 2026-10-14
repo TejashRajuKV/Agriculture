@@ -4,6 +4,7 @@ import { api } from '../../utils/apiClient.js';
 import { useI18n } from '../../utils/i18n.jsx';
 import { SavedNote } from '../Common/OfflineBanner.jsx';
 import { ReadAloud } from '../Common/Voice.jsx';
+import { ShareButton } from '../Common/ShareButton.jsx';
 import { useApi } from '../../utils/hooks.js';
 import { fmtDate, fmtDateTime, hoursLabel, inr, qty } from '../../utils/format.js';
 import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../Common/UI.jsx';
@@ -66,6 +67,7 @@ export const PaymentsTab = () => {
                 {p.status !== 'PAID' && p.typicalPayout?.hours != null && (
                   <span className="proc-hint">{t('pay.typical', { time: hoursLabel(p.typicalPayout.hours) })}</span>
                 )}
+                <ShareButton text={t('share.payment', { amount: inr(p.amount), crop: p.crop, status: t(`pay.${p.status.toLowerCase()}`) })} />
                 {p.status !== 'PAID' && <ReadAloud text={`${p.crop} ${inr(p.amount)}. ${t(`pay.${p.status.toLowerCase()}`)}. ${p.delay ? delayText(p.delay, 'action') : ''}`} />}
               </li>
             ))}

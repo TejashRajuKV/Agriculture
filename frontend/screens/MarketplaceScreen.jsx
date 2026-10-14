@@ -9,6 +9,7 @@ import { ResidueMarket } from '../components/Marketplace/ResidueMarket.jsx';
 import { ProduceListingForm } from '../components/Marketplace/ProduceListingForm.jsx';
 import { WantedBoard } from '../components/Marketplace/WantedBoard.jsx';
 import { useI18n } from '../utils/i18n.jsx';
+import { ShareButton } from '../components/Common/ShareButton.jsx';
 import { PoolsMarket } from '../components/Marketplace/PoolsMarket.jsx';
 import { OrderDialog } from '../components/Marketplace/OrderDialog.jsx';
 import './ProcurementScreen.css';
@@ -52,6 +53,7 @@ export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initia
 
 const ProduceMarket = ({ user, onOrdersRequest }) => {
   const toast = useToast();
+  const { t } = useI18n();
   const isSeller = ['FARMER', 'FPO'].includes(user.role);
   const isBuyer = user.role === 'BUYER';
   const [filters, setFilters] = useState({ search: '', cropId: '', quality: '', sellerType: '', sort: 'newest', mine: false });
@@ -197,6 +199,7 @@ const ProduceMarket = ({ user, onOrdersRequest }) => {
                 <div className="listing-actions">
                   {l.isOwn ? (
                     <div className="deal-btn-row">
+                      {l.status === 'ACTIVE' && <ShareButton text={t('share.listing', { crop: l.crop?.name || l.title, amount: qty(l.quantityAvailable, l.unit), price: inr(l.pricePerUnit), unit: l.unit, place: l.location?.label || '' })} />}
                       <button type="button" className="deal-btn deal-btn-outline" onClick={() => setEditing(l)}><Pencil size={14} /> Edit</button>
                       <button type="button" className="deal-btn deal-btn-ghost" disabled={busy} onClick={() => remove(l)}><Trash2 size={14} /> Remove</button>
                     </div>

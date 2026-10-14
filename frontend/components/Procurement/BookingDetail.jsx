@@ -5,12 +5,15 @@ import { useApi, useAction } from '../../utils/hooks.js';
 import { fmtDate, fmtDateTime, inr, minutesLabel, qty } from '../../utils/format.js';
 import { StatusBadge, Timeline, LoadingState, ErrorState } from '../Common/UI.jsx';
 import { useToast } from '../Common/Toast.jsx';
+import { useI18n } from '../../utils/i18n.jsx';
+import { ShareButton } from '../Common/ShareButton.jsx';
 
 const LIVE = ['WAITING', 'CALLED', 'PROCESSING'];
 
 // Live queue + procurement timeline + payment for one booking (all from the database)
 export const BookingDetail = ({ bookingId }) => {
   const toast = useToast();
+  const { t } = useI18n();
   const [busy, run] = useAction();
   const { data: b, error, loading, reload } = useApi(() => api(`/procurement/bookings/${bookingId}`), [bookingId], { pollMs: 5000 });
 
@@ -43,6 +46,7 @@ export const BookingDetail = ({ bookingId }) => {
               {b.crop.name} · {qty(b.estimatedQuantity)}
             </h2>
             <p className="proc-hint"><MapPin size={14} /> {b.center.name} · {fmtDate(b.date)}, {b.slot.start}–{b.slot.end}</p>
+            {['BOOKED', 'CONFIRMED'].includes(b.status) && <ShareButton text={t('share.booking', { kg: b.estimatedQuantity, crop: b.crop.name, centre: b.center.name, date: b.date, time: b.slot.start, token: b.token })} />}
           </div>
           <StatusBadge status={b.status === 'CONFIRMED' ? b.queueStatus : b.status} />
         </div>

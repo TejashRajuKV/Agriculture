@@ -6,6 +6,7 @@ import { fmtDate, inr, qty, todayIST } from '../utils/format.js';
 import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../components/Common/UI.jsx';
 import { useToast } from '../components/Common/Toast.jsx';
 import { useI18n } from '../utils/i18n.jsx';
+import { ShareButton } from '../components/Common/ShareButton.jsx';
 import './ProcurementScreen.css';
 import './PhaseFour.css';
 import './LedgerScreen.css';
@@ -109,6 +110,7 @@ const Season = ({ season: s, onChange }) => {
         </div>
         <div className="p4-actions">
           <StatusBadge status={s.status === 'OPEN' ? 'OPEN' : 'COMPLETED'} label={s.status === 'OPEN' ? tr('ledger.open') : tr('ledger.closed')} />
+          <ShareButton text={tr('share.ledger', { crop: s.crop.name, acres: s.acres, cost: inr(t.cost), income: inr(t.income), result: t.profit < 0 ? tr('share.loss') : tr('share.profit'), profit: inr(Math.abs(t.profit)), perAcre: inr(Math.abs(t.profitPerAcre)) })} />
           <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={download}><Download size={14} /> {tr('ledger.download')}</button>
         </div>
       </div>

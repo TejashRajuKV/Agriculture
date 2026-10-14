@@ -3,6 +3,13 @@
 // filled in by the app. A key missing here falls back to English.
 export const EXTRA = {
   en: {
+    'share.button': 'Share on WhatsApp',
+    'share.booking': 'AgriLoop slot: {kg} kg {crop} at {centre} on {date}, {time}. Token {token}.',
+    'share.payment': 'AgriLoop payment: {amount} for {crop} ({status}).',
+    'share.ledger': 'My {crop} season on {acres} acres: spent {cost}, earned {income}, {result} {profit} ({perAcre} per acre).',
+    'share.listing': 'Selling {crop}: {amount} at {price} per {unit}, {place}. Message me on AgriLoop to order.',
+    'share.profit': 'profit',
+    'share.loss': 'loss',
     'tab.produce': 'Fresh produce',
     'tab.residue': 'Crop residue',
     'tab.pools': 'Village pools',
@@ -122,6 +129,13 @@ export const EXTRA = {
   },
 
   hi: {
+    'share.button': 'WhatsApp पर भेजें',
+    'share.booking': 'AgriLoop स्लॉट: {centre} में {date} को {time} बजे, {kg} किलो {crop}। टोकन {token}।',
+    'share.payment': 'AgriLoop भुगतान: {crop} का {amount} ({status})।',
+    'share.ledger': '{acres} एकड़ में मेरा {crop} सीज़न: खर्च {cost}, कमाई {income}, {result} {profit} (प्रति एकड़ {perAcre})।',
+    'share.listing': '{crop} बेच रहा हूँ: {amount}, {price} प्रति {unit}, {place}। ऑर्डर के लिए AgriLoop पर संदेश करें।',
+    'share.profit': 'मुनाफ़ा',
+    'share.loss': 'नुकसान',
     'tab.produce': 'ताज़ी उपज',
     'tab.residue': 'फ़सल अवशेष',
     'tab.pools': 'गाँव के समूह',
@@ -241,6 +255,13 @@ export const EXTRA = {
   },
 
   kn: {
+    'share.button': 'WhatsApp ನಲ್ಲಿ ಹಂಚಿ',
+    'share.booking': 'AgriLoop ಸಮಯ: {centre} ನಲ್ಲಿ {date} ರಂದು {time}, {kg} ಕೆಜಿ {crop}. ಟೋಕನ್ {token}.',
+    'share.payment': 'AgriLoop ಪಾವತಿ: {crop} ಗೆ {amount} ({status}).',
+    'share.ledger': '{acres} ಎಕರೆಯಲ್ಲಿ ನನ್ನ {crop} ಋತು: ಖರ್ಚು {cost}, ಗಳಿಕೆ {income}, {result} {profit} (ಎಕರೆಗೆ {perAcre}).',
+    'share.listing': '{crop} ಮಾರುತ್ತಿದ್ದೇನೆ: {amount}, ಪ್ರತಿ {unit} ಗೆ {price}, {place}. ಆರ್ಡರ್\u200cಗಾಗಿ AgriLoop ನಲ್ಲಿ ಸಂದೇಶ ಕಳುಹಿಸಿ.',
+    'share.profit': 'ಲಾಭ',
+    'share.loss': 'ನಷ್ಟ',
     'tab.produce': 'ತಾಜಾ ಉತ್ಪನ್ನ',
     'tab.residue': 'ಬೆಳೆ ಉಳಿಕೆ',
     'tab.pools': 'ಹಳ್ಳಿ ಗುಂಪುಗಳು',
@@ -360,6 +381,13 @@ export const EXTRA = {
   },
 
   pa: {
+    'share.button': 'WhatsApp ਤੇ ਭੇਜੋ',
+    'share.booking': 'AgriLoop ਸਲਾਟ: {centre} ਵਿੱਚ {date} ਨੂੰ {time} ਵਜੇ, {kg} ਕਿਲੋ {crop}। ਟੋਕਨ {token}।',
+    'share.payment': 'AgriLoop ਭੁਗਤਾਨ: {crop} ਦਾ {amount} ({status})।',
+    'share.ledger': '{acres} ਏਕੜ ਵਿੱਚ ਮੇਰਾ {crop} ਸੀਜ਼ਨ: ਖਰਚ {cost}, ਕਮਾਈ {income}, {result} {profit} (ਪ੍ਰਤੀ ਏਕੜ {perAcre})।',
+    'share.listing': '{crop} ਵੇਚ ਰਿਹਾ ਹਾਂ: {amount}, {price} ਪ੍ਰਤੀ {unit}, {place}। ਆਰਡਰ ਲਈ AgriLoop ਤੇ ਸੁਨੇਹਾ ਭੇਜੋ।',
+    'share.profit': 'ਮੁਨਾਫ਼ਾ',
+    'share.loss': 'ਨੁਕਸਾਨ',
     'tab.produce': 'ਤਾਜ਼ੀ ਉਪਜ',
     'tab.residue': 'ਫ਼ਸਲ ਦੀ ਰਹਿੰਦ-ਖੂੰਹਦ',
     'tab.pools': 'ਪਿੰਡ ਦੇ ਸਮੂਹ',
