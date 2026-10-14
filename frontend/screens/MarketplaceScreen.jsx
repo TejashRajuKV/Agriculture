@@ -7,6 +7,7 @@ import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../components
 import { useToast } from '../components/Common/Toast.jsx';
 import { ResidueMarket } from '../components/Marketplace/ResidueMarket.jsx';
 import { ProduceListingForm } from '../components/Marketplace/ProduceListingForm.jsx';
+import { WantedBoard } from '../components/Marketplace/WantedBoard.jsx';
 import { PoolsMarket } from '../components/Marketplace/PoolsMarket.jsx';
 import { OrderDialog } from '../components/Marketplace/OrderDialog.jsx';
 import './ProcurementScreen.css';
@@ -34,11 +35,15 @@ export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initia
           <button role="tab" aria-selected={kind === 'POOLS'} className={`ui-tab ${kind === 'POOLS' ? 'active' : ''}`} onClick={() => setKind('POOLS')}>
             Village pools
           </button>
+          <button role="tab" aria-selected={kind === 'WANTED'} className={`ui-tab ${kind === 'WANTED' ? 'active' : ''}`} onClick={() => setKind('WANTED')}>
+            Buyers want
+          </button>
         </div>
       </div>
       {kind === 'PRODUCE' && <ProduceMarket user={user} onOrdersRequest={onOrdersRequest} />}
       {kind === 'RESIDUE' && <ResidueMarket user={user} onScanRequest={onScanRequest} />}
       {kind === 'POOLS' && <PoolsMarket user={user} />}
+      {kind === 'WANTED' && <WantedBoard user={user} onOrdersRequest={onOrdersRequest} />}
     </div>
   );
 };

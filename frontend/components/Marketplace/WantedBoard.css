@@ -1,0 +1,14 @@
+.wanted { display: grid; gap: 16px; }
+.wanted-top { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.wanted-top p { margin: 0; max-width: 620px; }
+.wanted-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.wanted-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); gap: 16px; }
+.wanted-card { display: grid; gap: 10px; align-content: start; }
+.wanted-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.wanted-head h3 { margin: 0; font-size: 1.05rem; }
+.wanted-head p, .wanted-meta { margin: 2px 0 0; }
+.wanted-meta { display: flex; gap: 6px; align-items: center; font-size: 0.9rem; color: var(--color-text-muted); }
+.wanted-offer { margin: 0; padding: 8px 10px; background: #eef7ea; border-radius: 10px; font-size: 0.9rem; }
+.wanted-offers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wanted-offers li { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 0.9rem; padding: 8px 0; border-top: 1px solid var(--color-border); }
+.wanted-offer-form { display: grid; gap: 10px; padding-top: 8px; border-top: 1px solid var(--color-border); }

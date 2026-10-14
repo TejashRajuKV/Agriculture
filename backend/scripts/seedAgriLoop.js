@@ -12,6 +12,7 @@ import ResiduePool from '../models/ResiduePool.js';
 import { Machine, MachineBooking } from '../models/Machine.js';
 import IntakeHistory from '../models/IntakeHistory.js';
 import { FarmSeason, LedgerEntry } from '../models/Ledger.js';
+import WantedRequest from '../models/Wanted.js';
 import { Vehicle } from '../models/Logistics.js';
 import SchemeReminder from '../models/SchemeReminder.js';
 import ProcurementCenter from '../models/ProcurementCenter.js';
@@ -532,6 +533,12 @@ export const seed = async ({ log = console.log } = {}) => {
     ['SEED', 3200, -58, 'Hybrid seedlings'], ['FERTILISER', 7800, -50, 'DAP and urea'], ['LABOUR', 9000, -40, 'Planting and weeding'],
     ['PESTICIDE', 2600, -25, ''], ['IRRIGATION', 1800, -20, 'Diesel for the pump'], ['TRANSPORT', 900, -8, 'Tempo to the centre']
   ].map(([category, amount, ago, note]) => ({ user: ravi._id, season: raviSeason._id, kind: 'EXPENSE', category, amount, date: inDays(ago), note })));
+
+  // --- Buyers' requests (the "Buyers want" board) -----------------------------------------------
+  await WantedRequest.insertMany([
+    { buyer: buyer1._id, buyerName: buyer1.name, buyerType: buyer1.buyerType, crop: crops.Tomato._id, cropName: 'Tomato', quantityKg: 800, remainingKg: 800, maxPricePerKg: 26, neededBy: inDays(6), place: 'Bengaluru, Karnataka', deliveryAddress: 'Hotel Annapoorna, 12 MG Road, Bengaluru 560001', notes: 'Firm, medium size, for the kitchen. Weekly repeat possible.' },
+    { buyer: buyer2._id, buyerName: buyer2.name, buyerType: buyer2.buyerType, crop: crops.Onion._id, cropName: 'Onion', quantityKg: 2000, remainingKg: 2000, neededBy: inDays(10), place: 'Mysuru, Karnataka', deliveryAddress: 'FreshMart DC, Hebbal Industrial Area, Mysuru 570016', notes: 'Grade A, dry, bagged.' }
+  ]);
 
   // --- Vehicles for the logistics operator ----------------------------------------------------
   const base = { label: 'Mandya, Karnataka', lat: 12.5218, lng: 76.8951 };

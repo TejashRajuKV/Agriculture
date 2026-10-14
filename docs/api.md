@@ -146,5 +146,16 @@ See `ml/README.md` for how the model is trained and its limits.
 
 Income that AgriLoop already paid (a PAID procurement lot, or a delivered and paid marketplace order of the same crop, dated inside the season) is added when the season is read, never stored, so it cannot be counted twice. A payment still processing is not income yet. Everything is private to its owner.
 
+## Buyers want (requests and offers)
+| Method | Path | Notes |
+|---|---|---|
+| GET | /wanted, /wanted?mine=true&cropId | open requests whose date has not passed; `mine` shows the buyer's own, including closed ones |
+| POST | /wanted `{ cropId, quantityKg, maxPricePerKg?, neededBy, deliveryAddress, place?, notes? }` | buyer only; up to 20 open; date within 120 days. Sellers with an active listing of that crop are notified. |
+| POST | /wanted/:id/offers `{ listingId, quantityKg, message? }`, DELETE /wanted/:id/offers/mine | farmer/FPO, with their own active listing of the same crop, within the buyer's price ceiling, the listing's stock and minimum order. One pending offer each. |
+| POST | /wanted/:id/offers/:offerId/accept | buyer: places a normal marketplace order for the listing (stock, tracking, delivery and pay-on-delivery as usual). The request closes when nothing is left to buy. If the order fails, nothing is reserved. |
+| POST | /wanted/:id/offers/:offerId/reject, /wanted/:id/cancel | buyer |
+
+The buyer sees every offer on their request; a seller sees only their own.
+
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

@@ -28,3 +28,4 @@ Tests book tomorrow's slots, so they pass at any time of day. The older scripts 
 - `admin.test.js`: every admin endpoint closed to others, overview and attention data, centre health, suspend/restore (token stops working), self-protection, staff creation and centre assignment, audit log.
 - `auth.test.js` also covers login throttling (8 wrong passwords per email and address, then a wait) and the security headers.
 - `ledger.test.js`: farm notebook totals, automatic AgriLoop income, ownership, validation, closing and deleting.
+- `wanted.test.js`: buyer requests, offers with price and stock rules, accepting into a real order, partial fills, failed orders rolling back, privacy and notifications.

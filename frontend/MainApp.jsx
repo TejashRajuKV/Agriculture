@@ -141,6 +141,7 @@ function AppShell() {
     else if (type === 'listing') navigate('marketplace', { kind: 'RESIDUE' });
     else if (type === 'machine-booking') navigate('machines');
     else if (type === 'scheme') navigate('schemes');
+    else if (type === 'wanted') navigate('marketplace', { kind: 'WANTED' });
     else if (type === 'pool') navigate('marketplace', { kind: 'POOLS' });
     else if (type === 'fpo') navigate(user.role === 'FPO' ? 'fpo' : 'dashboard');
     else if (type === 'waste') navigate(user.role === 'BIOGAS' ? 'biogas' : 'household');
