@@ -199,7 +199,7 @@ const ProduceMarket = ({ user, onOrdersRequest }) => {
                 <div className="listing-actions">
                   {l.isOwn ? (
                     <div className="deal-btn-row">
-                      {l.status === 'ACTIVE' && <ShareButton text={t('share.listing', { crop: l.crop?.name || l.title, amount: qty(l.quantityAvailable, l.unit), price: inr(l.pricePerUnit), unit: l.unit, place: l.location?.label || '' })} />}
+                      {l.status === 'ACTIVE' && <ShareButton text={t('share.listing', { crop: l.crop?.name || l.title, amount: qty(l.quantityAvailable, l.unit), price: inr(l.pricePerUnit), unit: l.unit, place: l.location?.label || '', link: `${window.location.origin}/?listing=${l.id}` })} />}
                       <button type="button" className="deal-btn deal-btn-outline" onClick={() => setEditing(l)}><Pencil size={14} /> Edit</button>
                       <button type="button" className="deal-btn deal-btn-ghost" disabled={busy} onClick={() => remove(l)}><Trash2 size={14} /> Remove</button>
                     </div>

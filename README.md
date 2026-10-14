@@ -160,7 +160,7 @@ npm run dev
 ### 4. Run the tests
 ```bash
 cd backend
-npm test        # 95 API tests against a separate "agriloop_test" database
+npm test        # 96 API tests against a separate "agriloop_test" database
 ```
 
 ## 📡 API Communication

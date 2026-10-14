@@ -160,5 +160,8 @@ The buyer sees every offer on their request; a seller sees only their own.
 ## Today list (farmer, FPO)
 `GET /dashboard/today`: up to 8 items, most urgent first, each `{ id, code, params, severity: HIGH|MEDIUM|INFO, title, detail, tab, link }` (`code` and `params` let the app show the sentence in the farmer's language; `title` and `detail` are the English fallback). Built from live data: today's and upcoming slots, heavy-arrival alerts that hit a booked slot, failed or stuck payments (with the delay reason's advice), orders to accept, machine requests, buyer requests for crops the farmer has listed (until they offer), village pools needing a decision, and scheme reminders due within a week, and a rain warning when the forecast chance is 50% or more on the day of a slot in the next three days (Open-Meteo, cached an hour; if the lookup fails there is simply no warning; `DISABLE_WEATHER=1` turns it off). No data, no item.
 
+## Public listing page
+`GET /public/listings/:id` (no login): an active produce listing as a shop window shows it: title, crop, quantity, unit, price, minimum order, grade, harvest date, place, photo, and the seller's first name and type. No phone, email, address or account details. Residue lots, sold-out or removed listings and bad ids return 404. The app opens it at `/?listing=ID`; the WhatsApp share on a farmer's own listing carries that link.
+
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

@@ -103,3 +103,23 @@ test('residue sales appear in the farmer earnings trend', async () => {
   const thisMonth = dash.trend.at(-1);
   assert.ok(thisMonth.marketplace >= 60000, `expected ≥ ₹60,000 (5000 × 12 t) in this month's marketplace, got ${thisMonth.marketplace}`);
 });
+
+test('a public listing page shows only shop-window details, only for active produce', async () => {
+  const ravi = await t.login('ravi@agriloop.demo');
+  const crops = (await t.api('GET', '/crops', ravi)).data;
+  const made = (await t.api('POST', '/marketplace/listings', ravi, { cropId: crops[0].id, quantity: 100, pricePerUnit: 20, minOrderQuantity: 10 })).data;
+
+  const res = await fetch(`${t.base}/public/listings/${made.id}`); // no login
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.seller.firstName, 'Ravi');
+  assert.equal(body.pricePerUnit, 20);
+  const text = JSON.stringify(body);
+  for (const secret of ['ravi@agriloop.demo', '9800000001', 'FR-00001', 'Kumar']) assert.ok(!text.includes(secret), `leaks ${secret}`);
+
+  assert.equal((await fetch(`${t.base}/public/listings/not-an-id`)).status, 404);
+  const residue = (await t.api('GET', '/marketplace/listings?kind=RESIDUE', ravi)).data[0];
+  if (residue) assert.equal((await fetch(`${t.base}/public/listings/${residue.id}`)).status, 404, 'residue lots are not public');
+  await t.api('DELETE', `/marketplace/listings/${made.id}`, ravi);
+  assert.equal((await fetch(`${t.base}/public/listings/${made.id}`)).status, 404, 'removed listings disappear');
+});
