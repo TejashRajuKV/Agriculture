@@ -33,3 +33,4 @@ Tests book tomorrow's slots, so they pass at any time of day. The older scripts 
 - `weather.test.js`: rain forecast lookup (cache, failure, switched off) and the rain warning on the Today list, with the forecast service mocked. Tests never call the real service.
 - `waste-profile.test.js` also covers the public listing page: no personal details leak, only active produce is shown.
 - `reviews.test.js`: who can review, validation, once per order, seller averages on listings and the public page, privacy of review text, seller notification.
+- `reviews.test.js` also covers admin hiding and restoring reviews, with the audit log.

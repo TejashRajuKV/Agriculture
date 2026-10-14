@@ -10,7 +10,7 @@ import './ProcurementScreen.css';
 import './PhaseFour.css';
 import './AdminScreen.css';
 
-const TABS = [['overview', 'Overview', ShieldCheck], ['centres', 'Centres', Building2], ['people', 'People', Users], ['audit', 'Audit log', ScrollText]];
+const TABS = [['overview', 'Overview', ShieldCheck], ['centres', 'Centres', Building2], ['people', 'People', Users], ['reviews', 'Reviews', ScrollText], ['audit', 'Audit log', ScrollText]];
 const ROLE_LABEL = { FARMER: 'Farmer', FPO: 'FPO', BUYER: 'Buyer', PROCUREMENT_MANAGER: 'Manager', LOGISTICS_OPERATOR: 'Logistics', ADMIN: 'Admin', HOUSEHOLD: 'Household', BIOGAS: 'Biogas plant', LEARNER: 'Learner', MARKET: 'Market viewer' };
 
 export const AdminScreen = () => {
@@ -29,6 +29,7 @@ export const AdminScreen = () => {
       {tab === 'overview' && <Overview />}
       {tab === 'centres' && <Centres />}
       {tab === 'people' && <People />}
+      {tab === 'reviews' && <Reviews />}
       {tab === 'audit' && <Audit />}
     </div>
   );
@@ -253,5 +254,46 @@ const Audit = () => {
         </li>
       ))}
     </ul>
+  );
+};
+
+// Hide abusive or fake reviews (with a reason that goes in the audit log) and bring them back
+const Reviews = () => {
+  const toast = useToast();
+  const [busy, run] = useAction();
+  const [filter, setFilter] = useState('low');
+  const { data, error, loading, reload } = useApi(() => api(`/admin/reviews${qs(filter === 'low' ? { maxRating: 2 } : filter === 'hidden' ? { hidden: 'true' } : {})}`), [filter]);
+  const toggle = (r) => {
+    const reason = r.hidden ? '' : window.prompt('Why hide this review? This is saved in the audit log.');
+    if (!r.hidden && !reason) return;
+    run(async () => {
+      try {
+        await api(`/admin/reviews/${r.id}/hide`, { method: 'POST', body: { hidden: !r.hidden, reason } });
+        toast.success(r.hidden ? 'Review restored.' : 'Review hidden.');
+        reload({ quiet: true });
+      } catch (err) { toast.error(err.message); }
+    });
+  };
+  return (
+    <div className="p4-stack">
+      <div className="ui-tabs" role="tablist" aria-label="Which reviews">
+        {[['low', '1-2 stars'], ['all', 'All recent'], ['hidden', 'Hidden']].map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={`ui-tab ${filter === k ? 'active' : ''}`} onClick={() => setFilter(k)}>{l}</button>)}
+      </div>
+      {loading && !data && <LoadingState text="Loading reviews…" />}
+      {error && !data && <ErrorState error={error} onRetry={reload} />}
+      {data && !data.length && <EmptyState icon={ScrollText} title="No reviews here" text="Reviews appear after buyers rate delivered orders." />}
+      <ul className="p4-list">
+        {data?.map((r) => (
+          <li key={r.id} className="ui-card p4-row">
+            <div>
+              <strong>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</strong> {r.hidden && <StatusBadge status="FAILED" label="hidden" />}
+              <p>{r.comment || <em>No comment</em>}</p>
+              <p className="proc-hint">{r.buyer} about {r.seller} · {r.orderNumber} · {r.item} · {fmtDateTime(r.at)}{r.hiddenReason ? ` · hidden because: ${r.hiddenReason}` : ''}</p>
+            </div>
+            <button type="button" className="ui-btn ui-btn-outline ui-btn-sm" disabled={busy} onClick={() => toggle(r)}>{r.hidden ? 'Restore' : 'Hide'}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };

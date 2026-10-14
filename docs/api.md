@@ -170,7 +170,9 @@ The buyer sees every offer on their request; a seller sees only their own.
 | GET | /orders, /orders/:id | each order has `canReview` and, once rated, `review { rating, comment }` |
 | GET | /marketplace/sellers/:id/reviews | average, count and the 10 most recent reviews (buyer first name, item, rating, comment) |
 
-Listings (`seller.rating`), the listing detail and the public listing page carry `{ average, count }`; a seller with no reviews has `average: null` and shows as "New seller". Only real orders can be reviewed, so ratings cannot be written by anyone who did not buy. There is no moderation or seller reply yet.
+Listings (`seller.rating`), the listing detail and the public listing page carry `{ average, count }`; a seller with no reviews has `average: null` and shows as "New seller". Only real orders can be reviewed, so ratings cannot be written by anyone who did not buy. There is no seller reply yet.
+
+Moderation (admin only): `GET /admin/reviews?hidden=true|maxRating=N` and `POST /admin/reviews/:id/hide { hidden, reason }`. A reason is required to hide. A hidden review stops counting toward the seller's average and disappears from the public list, but the buyer still sees their own. Hiding and restoring are written to the audit log.
 
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

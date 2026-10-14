@@ -5,9 +5,25 @@ import { useApi, useAction } from '../../utils/hooks.js';
 import { fmtDate, inr, qty } from '../../utils/format.js';
 import { Modal, LoadingState } from '../Common/UI.jsx';
 import { useToast } from '../Common/Toast.jsx';
-import { SellerRating } from '../Common/Stars.jsx';
+import { SellerRating, StarsRow } from '../Common/Stars.jsx';
+import { useI18n } from '../../utils/i18n.jsx';
 
 // Listing details + order form. Stock is checked again on the server when the order is placed.
+// Recent reviews of this seller, loaded only when asked for
+const SellerReviews = ({ sellerId }) => {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const { data } = useApi(() => (open ? api(`/marketplace/sellers/${sellerId}/reviews`) : Promise.resolve(null)), [open, sellerId]);
+  return (
+    <div className="seller-reviews">
+      <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setOpen((o) => !o)}>{open ? t('review.hide') : t('review.see')}</button>
+      {open && data && (data.reviews.length ? (
+        <ul>{data.reviews.map((r, i) => <li key={i}><StarsRow value={r.rating} /> <strong>{r.buyer}</strong> · {r.item}{r.comment ? ` — ${r.comment}` : ''}</li>)}</ul>
+      ) : <p className="proc-hint">{t('review.none')}</p>)}
+    </div>
+  );
+};
+
 export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOrdered }) => {
   const toast = useToast();
   const { data: l, error } = useApi(() => api(`/marketplace/listings/${listingId}`), [listingId]);
@@ -56,7 +72,7 @@ export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOr
       {l && (
         <>
           <dl className="proc-kv">
-            <div><dt>Seller</dt><dd>{l.seller.name}{l.seller.type === 'FPO' ? ' (FPO)' : ''} <SellerRating rating={l.seller.rating} /></dd></div>
+            <div><dt>Seller</dt><dd>{l.seller.name}{l.seller.type === 'FPO' ? ' (FPO)' : ''} <SellerRating rating={l.seller.rating} />{l.seller.rating?.count > 0 && <SellerReviews sellerId={l.seller.id} />}</dd></div>
             <div><dt>Price</dt><dd>{inr(l.pricePerUnit, { decimals: 2 })}/{l.unit}</dd></div>
             <div><dt>Available</dt><dd>{qty(l.quantityAvailable, l.unit)}</dd></div>
             <div><dt>Minimum order</dt><dd>{qty(l.minOrderQuantity, l.unit)}</dd></div>

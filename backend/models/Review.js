@@ -9,7 +9,10 @@ const reviewSchema = new mongoose.Schema(
     buyerFirstName: String,
     crop: String,
     rating: { type: Number, required: true, min: 1, max: 5 },
-    comment: String
+    comment: String,
+    // Set by an admin for abuse or fake reviews. Hidden reviews stop counting toward the seller's rating and are not listed.
+    hidden: { type: Boolean, default: false },
+    hiddenReason: String
   },
   { timestamps: { createdAt: true, updatedAt: false } }
 );

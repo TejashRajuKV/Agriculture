@@ -16,6 +16,8 @@ router.get('/users', asyncHandler(async (req, res) => res.json(await admin.listU
 router.post('/users/:id/suspend', asyncHandler(async (req, res) => res.json(await admin.setSuspended(req.user, req.params.id, req.body))));
 router.put('/users/:id/centres', asyncHandler(async (req, res) => res.json(await admin.assignCentres(req.user, req.params.id, req.body))));
 router.post('/staff', asyncHandler(async (req, res) => res.status(201).json(await admin.createStaff(req.user, req.body))));
+router.get('/reviews', asyncHandler(async (req, res) => res.json(await admin.listReviews(req.query))));
+router.post('/reviews/:id/hide', asyncHandler(async (req, res) => res.json(await admin.setReviewHidden(req.user, req.params.id, req.body))));
 router.get('/audit', asyncHandler(async (req, res) => res.json(await admin.auditLog(req.query))));
 
 export default router;

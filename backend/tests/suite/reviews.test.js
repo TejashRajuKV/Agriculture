@@ -89,3 +89,33 @@ test('a seller with no reviews shows no average, and the seller is told about a 
   }
   assert.ok(found, 'the seller gets a notification');
 });
+
+test('admins can hide and restore a review; the seller average and public list follow; every step is audited', async () => {
+  const admin = await t.login('admin@agriloop.demo');
+  const { listing, order: o } = await order(hotel, { deliver: true });
+  await t.api('POST', `/orders/${o.id}/review`, hotel, { rating: 1, comment: 'Abusive words here' });
+  const sellerId = (await t.api('GET', `/marketplace/listings/${listing.id}`, hotel)).data.seller.id;
+  const avgBefore = (await t.api('GET', `/marketplace/sellers/${sellerId}/reviews`, hotel)).data;
+
+  assert.equal((await t.api('GET', '/admin/reviews', hotel)).status, 403, 'buyers cannot moderate');
+  assert.equal((await t.api('GET', '/admin/reviews', ravi)).status, 403, 'nor sellers');
+  const low = (await t.api('GET', '/admin/reviews?maxRating=1', admin)).data;
+  const mine = low.find((r) => r.comment === 'Abusive words here');
+  assert.ok(mine, 'low ratings can be filtered');
+
+  assert.equal((await t.api('POST', `/admin/reviews/${mine.id}/hide`, admin, { hidden: true })).status, 400, 'a reason is required');
+  assert.equal((await t.api('POST', `/admin/reviews/${mine.id}/hide`, hotel, { hidden: true, reason: 'x' })).status, 403);
+  assert.equal((await t.api('POST', `/admin/reviews/${mine.id}/hide`, admin, { hidden: true, reason: 'Abusive language' })).status, 200);
+
+  const during = (await t.api('GET', `/marketplace/sellers/${sellerId}/reviews`, hotel)).data;
+  assert.equal(during.count, avgBefore.count - 1, 'the hidden review stops counting');
+  assert.ok(!JSON.stringify(during).includes('Abusive words here'), 'and is not listed');
+  assert.equal((await t.api('GET', '/admin/reviews?hidden=true', admin)).data.find((r) => r.id === mine.id).hiddenReason, 'Abusive language');
+  assert.equal((await t.api('GET', `/orders/${o.id}`, hotel)).data.review.rating, 1, 'the buyer still sees their own');
+
+  assert.equal((await t.api('POST', `/admin/reviews/${mine.id}/hide`, admin, { hidden: false })).status, 200);
+  assert.equal((await t.api('GET', `/marketplace/sellers/${sellerId}/reviews`, hotel)).data.count, avgBefore.count);
+
+  const log = (await t.api('GET', '/admin/audit', admin)).data;
+  assert.deepEqual(log.slice(0, 2).map((r) => r.action), ['REVIEW_RESTORED', 'REVIEW_HIDDEN']);
+});

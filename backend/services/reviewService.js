@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Review from '../models/Review.js';
 import Order from '../models/Order.js';
 import { Roles } from '../models/User.js';
@@ -11,7 +12,8 @@ const round1 = (n) => Math.round(n * 10) / 10;
 export const sellerRatings = async (sellerIds) => {
   if (!sellerIds.length) return new Map();
   const rows = await Review.aggregate([
-    { $match: { seller: { $in: sellerIds } } },
+    // Aggregations do not cast ids the way find() does, so make sure they are ObjectIds
+    { $match: { seller: { $in: sellerIds.map((id) => new mongoose.Types.ObjectId(String(id))) }, hidden: { $ne: true } } },
     { $group: { _id: '$seller', avg: { $avg: '$rating' }, count: { $sum: 1 } } }
   ]);
   return new Map(rows.map((r) => [String(r._id), { average: round1(r.avg), count: r.count }]));
@@ -45,6 +47,6 @@ export const reviewsForOrders = async (orderIds) => {
 // Recent public reviews of a seller (first names only)
 export const sellerReviews = async (sellerId) => {
   const id = v.objectId(sellerId, 'seller id');
-  const rows = await Review.find({ seller: id }).sort({ createdAt: -1 }).limit(10);
+  const rows = await Review.find({ seller: id, hidden: { $ne: true } }).sort({ createdAt: -1 }).limit(10);
   return { ...(await ratingFor(id)), reviews: rows.map((r) => ({ rating: r.rating, comment: r.comment || '', buyer: r.buyerFirstName, item: r.crop, at: r.createdAt })) };
 };

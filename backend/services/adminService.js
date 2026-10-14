@@ -9,6 +9,7 @@ import Listing from '../models/Listing.js';
 import ResiduePool from '../models/ResiduePool.js';
 import Fpo from '../models/Fpo.js';
 import AuditLog from '../models/AuditLog.js';
+import Review from '../models/Review.js';
 import { Delivery, Vehicle } from '../models/Logistics.js';
 import { Machine } from '../models/Machine.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
@@ -300,3 +301,37 @@ export const auditLog = async (q = {}) => {
 export const fleetSummary = async () => ({
   vehicles: Object.fromEntries((await Vehicle.aggregate([{ $group: { _id: '$status', n: { $sum: 1 } } }])).map((r) => [r._id, r.n]))
 });
+
+// ---------------------------------------------------------------------------
+// Review moderation: an admin can hide a review (abuse, a fake) and bring it back. Always with a reason, always logged.
+// ---------------------------------------------------------------------------
+export const listReviews = async (q = {}) => {
+  const filter = q.hidden === 'true' ? { hidden: true } : q.maxRating ? { rating: { $lte: Math.min(5, Math.max(1, Number(q.maxRating) || 5)) } } : {};
+  const rows = await Review.find(filter).sort({ createdAt: -1 }).limit(60).populate('seller', 'name').populate('order', 'orderNumber');
+  return rows.map((r) => ({
+    id: String(r._id),
+    rating: r.rating,
+    comment: r.comment || '',
+    buyer: r.buyerFirstName,
+    seller: r.seller?.name,
+    sellerId: String(r.seller?._id || r.seller),
+    orderNumber: r.order?.orderNumber,
+    item: r.crop,
+    at: r.createdAt,
+    hidden: Boolean(r.hidden),
+    hiddenReason: r.hiddenReason || null
+  }));
+};
+
+export const setReviewHidden = async (admin, id, body = {}) => {
+  const review = await Review.findById(v.objectId(id, 'review id')).populate('seller', 'name');
+  if (!review) throw notFound('Review not found');
+  const hidden = Boolean(body.hidden);
+  const reason = v.optionalString(body.reason, 'Reason', { max: 200 });
+  if (hidden && !reason) throw badRequest('Give a reason so the action can be reviewed later');
+  review.hidden = hidden;
+  review.hiddenReason = hidden ? reason : undefined;
+  await review.save();
+  await audit(admin, hidden ? 'REVIEW_HIDDEN' : 'REVIEW_RESTORED', `${review.rating}★ review of ${review.seller?.name}`, { reason, comment: review.comment });
+  return { id: String(review._id), hidden: review.hidden };
+};

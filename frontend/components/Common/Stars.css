@@ -6,3 +6,5 @@
 .stars-row { display: inline-flex; color: #d9a441; gap: 1px; }
 .review-box { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 12px; background: #fafcf7; display: grid; gap: 8px; }
 .review-box input { padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; }
+.seller-reviews { margin-top: 6px; display: grid; gap: 6px; }
+.seller-reviews ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.85rem; }
