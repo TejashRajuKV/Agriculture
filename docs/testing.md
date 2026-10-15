@@ -36,3 +36,4 @@ Tests book tomorrow's slots, so they pass at any time of day. The older scripts 
 - `reviews.test.js` also covers admin hiding and restoring reviews, with the audit log.
 - `fpo-lots.test.js`: collective lots, listing, buyers paying, settling per kilogram with a fee, no double payment, a member seeing only their own line, and the payout appearing in the farm notebook.
 - `receipts.test.js`: moisture and photo at the counter, the limit kept for the day, owner-only receipts, the public link (no personal details, no guessing, live payment status) and switching it off.
+- `pin.test.js`: setting a PIN (password required, weak PINs refused), phone and PIN login, identical failures, the five-try lock, changing and removing, shared numbers and suspension.

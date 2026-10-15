@@ -11,7 +11,7 @@ const recent = (key, now = Date.now()) => {
   return list;
 };
 
-export const isBlocked = (key) => recent(key).length >= MAX_FAILURES;
+export const isBlocked = (key, max = MAX_FAILURES) => recent(key).length >= max;
 export const retryAfterSeconds = (key) => {
   const list = recent(key);
   return list.length ? Math.max(1, Math.ceil((WINDOW_MS - (Date.now() - list[0])) / 1000)) : 0;

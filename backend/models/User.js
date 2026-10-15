@@ -37,6 +37,8 @@ const userSchema = new mongoose.Schema(
     farmerCode: { type: String, unique: true, sparse: true },
     fpo: { type: mongoose.Schema.Types.ObjectId, ref: 'Fpo' },
     centerIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'ProcurementCenter' }], // managers
+    pinHash: { type: String, select: false }, // 6 digit PIN for phone login, scrypt like the password
+    pinSet: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false }, // set by an admin; blocks login and every request
     walletBalance: { type: Number, default: 0 },
     carbonPoints: { type: Number, default: 0 }
@@ -50,6 +52,7 @@ userSchema.methods.toPublic = function toPublic() {
     name: this.name,
     email: this.email,
     phone: this.phone,
+    pinSet: Boolean(this.pinSet),
     role: this.role,
     location: this.location?.label || '',
     buyerType: this.buyerType || null,

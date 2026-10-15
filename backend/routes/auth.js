@@ -3,6 +3,7 @@ import { asyncHandler } from '../utils/httpError.js';
 import { requireAuth } from '../middleware/auth.js';
 import * as auth from '../services/authService.js';
 import * as otp from '../services/otpService.js';
+import * as pin from '../services/pinService.js';
 import { HttpError } from '../utils/httpError.js';
 import { isBlocked, recordFailure, clearFailures, retryAfterSeconds } from '../utils/throttle.js';
 
@@ -27,6 +28,12 @@ router.post('/login', asyncHandler(async (req, res) => {
 }));
 router.post('/otp/request', asyncHandler(async (req, res) => res.json(await otp.requestOtp(req.body))));
 router.post('/otp/verify', asyncHandler(async (req, res) => res.json(await otp.verifyOtp(req.body))));
+router.post('/pin/login', asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await pin.loginWithPin(req.body));
+}));
+router.put('/pin', requireAuth, asyncHandler(async (req, res) => res.json(await pin.setPin(req.user, req.body))));
+router.delete('/pin', requireAuth, asyncHandler(async (req, res) => res.json(await pin.removePin(req.user, req.body))));
 router.get('/me', requireAuth, (req, res) => res.json({ user: req.user.toPublic() }));
 router.patch('/me', requireAuth, asyncHandler(async (req, res) => res.json(await auth.updateProfile(req.user, req.body))));
 

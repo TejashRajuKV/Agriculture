@@ -86,6 +86,8 @@ All endpoints except auth, crops, health and market prices need `Authorization: 
 | POST | /auth/otp/verify `{ phone, code }` | anyone. Code is 6 digits, valid 5 min, single use, locked after 5 wrong tries. Returns `{ user, token }`. A number shared by several accounts never gets a code; those people use email login. |
 | POST | /manager/assisted-booking `{ phone, slotId, cropId, estimatedQuantity, farmerCode? }` | manager of the slot's centre; books for the farmer (shared numbers need `farmerCode`), who is notified |
 
+**Phone + PIN login (no SMS needed):** `PUT /auth/pin { pin, password | currentPin }` (signed in; needs the account password or the old PIN; 6 digits; repeats and simple runs such as 111111 or 123456 are refused; refused when another account shares the mobile number), `DELETE /auth/pin { password }`, then `POST /auth/pin/login { phone, pin }`. A PIN has only a million combinations, so it is locked down harder than a password: five wrong tries on a number lock that number for 15 minutes from every address (the right PIN is refused during the lock), an unknown number, a number with no PIN and a wrong PIN all give the same 401, and a number shared by several accounts cannot use it. The lock is kept in server memory, so it resets on restart and needs a shared store with several servers. `pinSet` shows in `/auth/me`; the PIN hash never leaves the server.
+
 SMS goes through `services/smsService.js`, which only has a mock (logs the text). A real gateway replaces `deliver` there.
 
 ## FPO workspace, glut alerts, machines, schemes
