@@ -12,6 +12,7 @@ import ResiduePool from '../models/ResiduePool.js';
 import { Machine, MachineBooking } from '../models/Machine.js';
 import IntakeHistory from '../models/IntakeHistory.js';
 import { FarmSeason, LedgerEntry } from '../models/Ledger.js';
+import FpoLot from '../models/FpoLot.js';
 import WantedRequest from '../models/Wanted.js';
 import { Vehicle } from '../models/Logistics.js';
 import SchemeReminder from '../models/SchemeReminder.js';
@@ -539,6 +540,16 @@ export const seed = async ({ log = console.log } = {}) => {
     { buyer: buyer1._id, buyerName: buyer1.name, buyerType: buyer1.buyerType, crop: crops.Tomato._id, cropName: 'Tomato', quantityKg: 800, remainingKg: 800, maxPricePerKg: 26, neededBy: inDays(6), place: 'Bengaluru, Karnataka', deliveryAddress: 'Hotel Annapoorna, 12 MG Road, Bengaluru 560001', notes: 'Firm, medium size, for the kitchen. Weekly repeat possible.' },
     { buyer: buyer2._id, buyerName: buyer2.name, buyerType: buyer2.buyerType, crop: crops.Onion._id, cropName: 'Onion', quantityKg: 2000, remainingKg: 2000, neededBy: inDays(10), place: 'Mysuru, Karnataka', deliveryAddress: 'FreshMart DC, Hebbal Industrial Area, Mysuru 570016', notes: 'Grade A, dry, bagged.' }
   ]);
+
+  // --- A draft collective lot for the Mandya FPO (members pooling tomatoes) ---------------------
+  await FpoLot.create({
+    fpo: fpos[0]._id, admin: fpoUser1._id, crop: crops.Tomato._id, cropName: 'Tomato',
+    contributions: [
+      { farmer: ravi._id, name: ravi.name, kg: 300, grade: 'A', note: 'Picked this week' },
+      { farmer: lakshmi._id, name: lakshmi.name, kg: 200, grade: 'B' }
+    ],
+    notes: 'For the Bengaluru restaurant orders'
+  });
 
   // --- Vehicles for the logistics operator ----------------------------------------------------
   const base = { label: 'Mandya, Karnataka', lat: 12.5218, lng: 76.8951 };

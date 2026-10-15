@@ -174,5 +174,17 @@ Listings (`seller.rating`), the listing detail and the public listing page carry
 
 Moderation (admin only): `GET /admin/reviews?hidden=true|maxRating=N` and `POST /admin/reviews/:id/hide { hidden, reason }`. A reason is required to hide. A hidden review stops counting toward the seller's average and disappears from the public list, but the buyer still sees their own. Hiding and restoring are written to the audit log.
 
+## FPO collective lots
+| Method | Path | Notes |
+|---|---|---|
+| GET/POST | /fpo/lots | the FPO administrator's lots; POST `{ cropId }` starts a draft |
+| POST | /fpo/lots/:id/contributions `{ farmerId, kg, grade }`, DELETE /fpo/lots/:id/contributions/:farmerId | members only; one line per member (adding again replaces it); only while the lot is a draft |
+| POST | /fpo/lots/:id/list `{ pricePerKg, minOrderKg? }` | turns the lot into one FPO produce listing for the total kg; contributions are then locked |
+| POST | /fpo/lots/:id/settle `{ feePercent? (0-15) }` | pays members. Everything buyers have paid (delivered and paid orders) and not yet handed out is split by kilograms contributed, after the fee. The rounding remainder goes to the largest contributor so shares add up exactly. Grade does not change the split. Can be run again as more orders are paid. Moves the money out of the FPO's wallet; the fee stays. |
+| POST | /fpo/lots/:id/cancel | draft lots, or listed lots with no paid or open orders |
+| GET | /fpo/my-lots | a member's own view: their kilograms, share and what they were paid, never other members' money |
+
+A member's payout counts as income in their farm notebook for that crop. Money is simulated (wallets), like all payments in the demo.
+
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`

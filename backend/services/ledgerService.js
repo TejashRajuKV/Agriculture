@@ -3,6 +3,7 @@ import Crop from '../models/Crop.js';
 import ProcurementRecord from '../models/ProcurementRecord.js';
 import Payment from '../models/Payment.js';
 import Order from '../models/Order.js';
+import FpoLot from '../models/FpoLot.js';
 import { Roles } from '../models/User.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
 import * as v from '../utils/validate.js';
@@ -53,6 +54,16 @@ const agriloopIncome = async (user, season) => {
       amount: round2(o.totalAmount),
       kg: o.quantity * (KG_PER_UNIT[o.item.unit] || 1)
     });
+  }
+  // What an FPO paid out to this farmer for produce they put into a collective lot of this crop
+  const lots = await FpoLot.find({ crop: season.crop, 'payouts.farmer': user._id }).select('cropName payouts');
+  for (const lot of lots) {
+    for (const p of lot.payouts) {
+      if (String(p.farmer) !== String(user._id)) continue;
+      const date = new Date(p.at).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+      if (date < season.startDate || date > to) continue;
+      items.push({ source: 'FPO', label: 'Paid out by your FPO for the collective lot', date, amount: round2(p.amount), kg: p.kg });
+    }
   }
   return items;
 };

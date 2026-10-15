@@ -1,0 +1,17 @@
+.fl-new, .fl-inline { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+.fl-new select, .fl-inline select, .fl-inline input, .fl-fee input { padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 8px; min-width: 0; }
+.fl-inline input { flex: 1 1 110px; }
+.fl-list { display: grid; gap: 14px; margin-top: 8px; }
+.fl-lot { border: 1px solid var(--color-border); border-radius: 14px; padding: 14px; display: grid; gap: 8px; background: #fff; }
+.fl-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.fl-head h3 { margin: 0; font-size: 1.05rem; }
+.fl-head small { color: var(--color-text-muted); font-weight: 400; }
+.fl-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.fl-table th { text-align: left; font-size: 0.78rem; color: var(--color-text-muted); padding: 4px 6px; }
+.fl-table td { padding: 6px; border-top: 1px solid var(--color-border); }
+.fl-money p { margin: 0 0 6px; font-size: 0.92rem; }
+.fl-fee { display: inline-flex; gap: 6px; align-items: center; font-size: 0.88rem; }
+.fl-fee input { width: 70px; }
+.fl-mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fl-mine li { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.fl-paid { color: #2f6f3e; font-weight: 600; }

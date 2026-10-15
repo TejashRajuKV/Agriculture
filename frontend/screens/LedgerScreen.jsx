@@ -7,6 +7,7 @@ import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../components
 import { useToast } from '../components/Common/Toast.jsx';
 import { useI18n } from '../utils/i18n.jsx';
 import { ShareButton } from '../components/Common/ShareButton.jsx';
+import { MyFpoLots } from '../components/Fpo/MyFpoLots.jsx';
 import './ProcurementScreen.css';
 import './PhaseFour.css';
 import './LedgerScreen.css';
@@ -28,6 +29,7 @@ export const LedgerScreen = () => {
         </div>
         <button type="button" className="ui-btn ui-btn-primary" onClick={() => setAdding((a) => !a)}><Plus size={16} /> {t('ledger.new')}</button>
       </div>
+      <MyFpoLots />
       {adding && <NewSeason onDone={() => { setAdding(false); reload({ quiet: true }); }} />}
       {loading && !data && <LoadingState text="Opening your notebook…" />}
       {error && !data && <ErrorState error={error} onRetry={reload} />}

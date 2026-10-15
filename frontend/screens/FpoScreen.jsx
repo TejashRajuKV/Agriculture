@@ -6,6 +6,7 @@ import { inr, qty } from '../utils/format.js';
 import { Stat, EmptyState, LoadingState, ErrorState } from '../components/Common/UI.jsx';
 import { useToast } from '../components/Common/Toast.jsx';
 import { GlutAlerts } from '../components/Common/GlutAlerts.jsx';
+import { FpoLots } from '../components/Fpo/FpoLots.jsx';
 import './ProcurementScreen.css';
 import './PhaseFour.css';
 
@@ -66,6 +67,8 @@ export const FpoScreen = () => {
           </ul>
         )}
       </section>
+
+      <FpoLots members={members} />
 
       <section className="ui-card">
         <h2 className="ui-card-title"><IndianRupee size={20} /> Members</h2>
