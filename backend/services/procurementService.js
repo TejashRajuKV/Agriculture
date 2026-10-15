@@ -386,6 +386,9 @@ const recordView = (r) =>
     rejectedQuantity: r.rejectedQuantity ?? null,
     qualityGrade: r.qualityGrade || null,
     qualityNotes: r.qualityNotes || '',
+    moisturePct: r.moisturePct ?? null,
+    moistureLimitPct: r.moistureLimitPct ?? null,
+    photo: r.photo || null,
     pricePerKg: r.pricePerKg ?? null,
     totalAmount: r.totalAmount ?? null
   };

@@ -182,6 +182,8 @@ export const seed = async ({ log = console.log } = {}) => {
   // Processing times whose last-20 average is 10.5 min (drives the wait estimate)
   const PROC_TIMES = [9, 12, 10, 11, 10.5, 9.5, 11.5, 10, 11, 10.5];
 
+  // Moisture readings are only taken for crops that have a limit
+  const MOISTURE_LIMIT = { Paddy: 17, Wheat: 12, Maize: 14, Mustard: 8 };
   const addBooking = ({ center, farmer, date, seq, cropName, qty, queueStatus, recordStage, paymentStatus, slotStart }) => {
     const bookingId = new mongoose.Types.ObjectId();
     const mmdd = date.slice(5, 7) + date.slice(8, 10);
@@ -248,6 +250,7 @@ export const seed = async ({ log = console.log } = {}) => {
             rejectedQuantity: round(weighed - accepted, 0.1),
             qualityGrade: grade,
             qualityNotes: grade === 'A' ? 'Uniform size, firm' : 'Some bruised/undersized produce removed',
+            ...(MOISTURE_LIMIT[cropName] ? { moisturePct: round(MOISTURE_LIMIT[cropName] - between(1, 4), 0.1), moistureLimitPct: MOISTURE_LIMIT[cropName] } : {}),
             pricePerKg: price,
             totalAmount: total,
             startedAt: calledAt,

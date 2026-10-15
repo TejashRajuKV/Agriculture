@@ -6,6 +6,7 @@ import { addDaysIso, fmtDate, inr, minutesLabel, qty, todayIST } from '../utils/
 import { StatusBadge, Stat, EmptyState, LoadingState, ErrorState } from '../components/Common/UI.jsx';
 import { useToast } from '../components/Common/Toast.jsx';
 import { ArrivalsForecast } from '../components/Common/ArrivalsForecast.jsx';
+import { resizeImageFile } from '../utils/image.js';
 import './ProcurementScreen.css';
 import './ManagerProcurementScreen.css';
 
@@ -208,6 +209,9 @@ const CounterCard = ({ row, cropPrices, busy, act }) => {
   const [accepted, setAccepted] = useState('');
   const [price, setPrice] = useState(String(defaultPrice));
   const [notes, setNotes] = useState('');
+  const [moisture, setMoisture] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const moistureLimit = cropPrices.find((c) => c.cropId === row.cropId)?.maxMoisturePct;
   const acceptedValue = accepted === '' ? p?.weighedQuantity ?? '' : accepted;
   const amount = grade === 'REJECT' ? 0 : Number(acceptedValue) * Number(price);
 
@@ -256,7 +260,7 @@ const CounterCard = ({ row, cropPrices, busy, act }) => {
             e.preventDefault();
             act(
               `/manager/procurement/${row.bookingId}/quality`,
-              { qualityGrade: grade, acceptedQuantity: grade === 'REJECT' ? 0 : Number(acceptedValue), pricePerKg: Number(price), qualityNotes: notes },
+              { qualityGrade: grade, acceptedQuantity: grade === 'REJECT' ? 0 : Number(acceptedValue), pricePerKg: Number(price), qualityNotes: notes, ...(moisture !== '' ? { moisturePct: Number(moisture) } : {}), ...(photo ? { photo } : {}) },
               'Quality recorded.'
             );
           }}
@@ -279,6 +283,15 @@ const CounterCard = ({ row, cropPrices, busy, act }) => {
             <label className="ui-field">
               <span>Price (₹/kg)</span>
               <input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} />
+            </label>
+            <label className="ui-field">
+              <span>Moisture (%){moistureLimit != null ? ` · limit ${moistureLimit}%` : ''}</span>
+              <input type="number" min="0" max="60" step="0.1" value={moisture} onChange={(e) => setMoisture(e.target.value)} placeholder="from the meter" />
+            </label>
+            <label className="ui-field">
+              <span>Photo of the lot (optional)</span>
+              <input type="file" accept="image/*" capture="environment" onChange={async (e) => { const f = e.target.files?.[0]; setPhoto(f ? await resizeImageFile(f, 1024, 0.8).catch(() => null) : null); }} />
+              {photo && <img src={photo} alt="Lot preview" style={{ maxWidth: 120, borderRadius: 8, marginTop: 6 }} />}
             </label>
             <label className="ui-field">
               <span>Notes</span>

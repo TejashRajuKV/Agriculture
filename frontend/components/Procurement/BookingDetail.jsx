@@ -7,6 +7,7 @@ import { StatusBadge, Timeline, LoadingState, ErrorState } from '../Common/UI.js
 import { useToast } from '../Common/Toast.jsx';
 import { useI18n } from '../../utils/i18n.jsx';
 import { ShareButton } from '../Common/ShareButton.jsx';
+import { ReceiptCard } from './ReceiptCard.jsx';
 
 const LIVE = ['WAITING', 'CALLED', 'PROCESSING'];
 
@@ -119,6 +120,7 @@ export const BookingDetail = ({ bookingId }) => {
                 <div><dt>{t('bd.accepted')}</dt><dd>{qty(r.acceptedQuantity)}</dd></div>
                 <div><dt>{t('bd.rejected')}</dt><dd>{qty(r.rejectedQuantity)}</dd></div>
                 <div><dt>{t('bd.grade')}</dt><dd>{r.qualityGrade || '—'}</dd></div>
+                {r.moisturePct != null && <div><dt>{t('bd.moisture')}</dt><dd>{r.moisturePct}%{r.moistureLimitPct != null ? ` (${t('bd.limit')} ${r.moistureLimitPct}%)` : ''}</dd></div>}
                 <div><dt>{t('bd.price')}</dt><dd>{r.pricePerKg != null ? `${inr(r.pricePerKg, { decimals: 2 })}/kg` : '—'}</dd></div>
                 {r.qualityNotes && <div className="proc-kv-wide"><dt>{t('bd.notes')}</dt><dd>{r.qualityNotes}</dd></div>}
                 <div className="proc-kv-total"><dt>{t('bd.amount')}</dt><dd>{r.totalAmount != null ? inr(r.totalAmount, { decimals: 2 }) : '—'}</dd></div>
@@ -127,6 +129,8 @@ export const BookingDetail = ({ bookingId }) => {
               <p className="proc-hint">{t('bd.noDetails')}</p>
             )}
           </section>
+
+          {r && ['ACCEPTED', 'PARTIALLY_ACCEPTED', 'REJECTED', 'COMPLETED'].includes(r.status) && <ReceiptCard bookingId={bookingId} />}
 
           <section className="ui-card">
             <h2 className="ui-card-title"><IndianRupee size={20} /> {t('bd.payment')}</h2>

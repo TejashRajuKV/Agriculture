@@ -6,6 +6,7 @@ import Listing from '../models/Listing.js';
 import mongoose from 'mongoose';
 import { asyncHandler, notFound } from '../utils/httpError.js';
 import { ratingFor } from '../services/reviewService.js';
+import { receiptByToken } from '../services/receiptService.js';
 
 // Real, aggregate-only numbers for the landing page (no personal data)
 const router = express.Router();
@@ -29,6 +30,12 @@ router.get(
     });
   })
 );
+
+// A procurement receipt the farmer chose to share (long random token, first name only)
+router.get('/receipts/:token', asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await receiptByToken(req.params.token));
+}));
 
 // A produce listing anyone with the link can see (this is what the WhatsApp share points to).
 // Only what a shop window would show: no phone, email, address or account details, and only the seller's first name.

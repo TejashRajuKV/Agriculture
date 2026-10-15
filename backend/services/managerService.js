@@ -10,6 +10,7 @@ import * as v from '../utils/validate.js';
 import { todayIST } from '../utils/dates.js';
 import { notify } from './notificationService.js';
 import { recordRealIntake } from '../models/IntakeHistory.js';
+import { saveDataUrlImage } from '../utils/imageStore.js';
 import { paymentProvider } from './paymentProvider.js';
 import { DELAY_REASONS, DELAY_CODES, delayView } from './paymentDelays.js';
 import { averageProcessingMinutes, estimateWait, ensureSlots, getBookingDetail, createBooking } from './procurementService.js';
@@ -326,6 +327,9 @@ export const recordQuality = async (user, bookingId, body = {}) => {
   const defaultPrice = booking.center.cropPrices?.find((p) => String(p.crop) === String(booking.crop._id))?.pricePerKg;
   const pricePerKg = v.number(body.pricePerKg ?? defaultPrice, 'Price per kg (₹)', { min: 0, max: 100000 });
   const qualityNotes = v.optionalString(body.qualityNotes, 'Quality notes', { max: 500 });
+  const moisturePct = body.moisturePct === undefined || body.moisturePct === '' || body.moisturePct === null ? undefined : v.number(body.moisturePct, 'Moisture (%)', { min: 0, max: 60 });
+  const moistureLimitPct = booking.center.cropPrices?.find((p) => String(p.crop) === String(booking.crop._id))?.maxMoisturePct ?? undefined;
+  const photo = await saveDataUrlImage(body.photo);
 
   const accepted = round2(acceptedQuantity);
   const status = accepted === 0 ? 'REJECTED' : accepted < record.weighedQuantity ? 'PARTIALLY_ACCEPTED' : 'ACCEPTED';
@@ -335,6 +339,8 @@ export const recordQuality = async (user, bookingId, body = {}) => {
       $set: {
         qualityGrade,
         qualityNotes,
+        ...(moisturePct !== undefined ? { moisturePct, ...(moistureLimitPct != null ? { moistureLimitPct } : {}) } : {}),
+        ...(photo ? { photo } : {}),
         acceptedQuantity: accepted,
         rejectedQuantity: round2(record.weighedQuantity - accepted),
         pricePerKg,

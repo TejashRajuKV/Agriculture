@@ -186,5 +186,15 @@ Moderation (admin only): `GET /admin/reviews?hidden=true|maxRating=N` and `POST 
 
 A member's payout counts as income in their farm notebook for that crop. Money is simulated (wallets), like all payments in the demo.
 
+## Procurement receipt
+| Method | Path | Notes |
+|---|---|---|
+| POST | /manager/procurement/:bookingId/quality | now also takes `moisturePct` (0-60) and `photo` (image data URL). The centre's moisture limit for that crop is stored with the lot, so the receipt stays true if the limit changes later. |
+| GET | /procurement/bookings/:id/receipt | the farmer who owns the lot; available once the quality decision is recorded |
+| POST / DELETE | /procurement/bookings/:id/receipt-link | create (same link each time) or switch off the share link |
+| GET | /public/receipts/:token | no login. Record number, centre, crop, kg brought/weighed/accepted/rejected, grade, moisture and the limit that day, price, amount, centre notes, photo, payment status and reference. Farmer's first name and code only. Read live (never cached) so it cannot be edited by whoever holds the link, and it stops working the moment sharing is switched off. |
+
+The app opens it at `/?receipt=TOKEN`, with a print / save as PDF button. Payments in the demo are simulated, and the receipt says so.
+
 ## Other
 `GET /public/stats` (landing page numbers: farmers, centres, active listings, tonnes procured; no personal data) · `GET /dashboard` (role-aware summary) · `GET /health` · `GET /market/crops` · `GET /market/crop/:name`
