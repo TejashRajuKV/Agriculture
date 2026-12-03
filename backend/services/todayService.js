@@ -5,6 +5,7 @@ import Listing from '../models/Listing.js';
 import ResiduePool from '../models/ResiduePool.js';
 import WantedRequest from '../models/Wanted.js';
 import SchemeReminder from '../models/SchemeReminder.js';
+import HarvestPlan from '../models/HarvestPlan.js';
 import { MachineBooking } from '../models/Machine.js';
 import { DELAY_REASONS } from './paymentDelays.js';
 import { getGlutAlerts } from './glutService.js';
@@ -28,7 +29,7 @@ export const getToday = async (user) => {
   const items = [];
   const add = (item) => items.push(item);
 
-  const [bookings, payments, orders, reminders, machineOwner, machineRenter, myListings, pools, glut] = await Promise.all([
+  const [bookings, payments, orders, reminders, machineOwner, machineRenter, myListings, pools, glut, harvests] = await Promise.all([
     ProcurementBooking.find({ farmer: user._id, active: true, date: { $gte: today } }).sort({ date: 1, slotStart: 1 }).limit(5).populate('center', 'name lat lng').populate('crop', 'name'),
     Payment.find({ farmer: user._id, status: { $ne: 'PAID' } }).populate({ path: 'procurement', select: 'recordNumber' }).limit(20),
     Order.find({ seller: user._id, status: { $in: ['PENDING', 'READY_FOR_PICKUP'] } }).select('orderNumber status item quantity').limit(20),
@@ -37,8 +38,13 @@ export const getToday = async (user) => {
     MachineBooking.find({ renter: user._id, status: 'ACCEPTED', date: { $gte: today, $lte: addDays(today, 2) } }).select('machineName date').limit(5),
     Listing.find({ seller: user._id, kind: 'PRODUCE', status: 'ACTIVE' }).select('crop').limit(100),
     ResiduePool.find({ status: { $in: ['OPEN', 'RESERVED'] }, $or: [{ coordinator: user._id }, { 'members.farmer': user._id }] }).limit(10),
-    getGlutAlerts(user).catch(() => ({ alerts: [] }))
+    getGlutAlerts(user).catch(() => ({ alerts: [] })),
+    HarvestPlan.find({ owner: user._id, endsOn: { $gte: today }, startsOn: { $lte: addDays(today, 7) } }).sort({ startsOn: 1 }).limit(3).populate('crop', 'name')
   ]);
+
+  for (const plan of harvests) {
+    add({ id: `harvest-${plan.id}`, severity: 'INFO', title: `Harvest plan: ${plan.crop?.name || 'Crop'}`, detail: `${plan.expectedKg} kg in ${plan.district} · ${plan.startsOn} to ${plan.endsOn}`, tab: 'harvest', link: { harvestId: plan.id } });
+  }
 
   // Procurement bookings
   for (const b of bookings.slice(0, 2)) {

@@ -23,6 +23,7 @@ export const poolView = (p, user) => {
   const isCoordinator = Boolean(user && sameId(p.coordinator, user._id));
   const canSeeBids = isCoordinator || user?.role === Roles.ADMIN;
   const myBid = user && p.bids.find((b) => sameId(b.buyer, user._id) && b.status !== 'REJECTED');
+  const pickupParty = isCoordinator || (myBid && sameId(myBid._id, p.acceptedBid));
   return {
     id: String(p._id),
     name: p.name,
@@ -50,6 +51,7 @@ export const poolView = (p, user) => {
       .map((b) => ({ id: String(b._id), buyerName: b.buyerName, pricePerTon: b.pricePerTon, pickupDate: b.pickupDate, message: b.message, status: b.status, mine: user ? sameId(b.buyer, user._id) : false })),
     myBidId: myBid ? String(myBid._id) : null,
     acceptedBid: p.acceptedBid ? String(p.acceptedBid) : null,
+    pickup: pickupParty && p.pickup?.date ? p.pickup : null,
     createdAt: p.createdAt
   };
 };
@@ -202,13 +204,14 @@ export const completePool = async (user, id) => {
   if (pool.status !== 'RESERVED' || !bid) throw conflict('Accept a bid before completing the pool');
   const isBuyer = sameId(bid.buyer, user._id);
   if (!sameId(pool.coordinator, user._id) && !isBuyer && user.role !== Roles.ADMIN) throw forbidden('Only the coordinator or the buyer can complete this pool');
+  if (pool.pickup?.date && !pool.pickup.confirmedAt) throw conflict('Confirm the measured pickup before settling payment');
 
   const shares = pool.lockedMembers.map((m) => ({ farmer: m.farmer, tonnes: m.tonnes, amount: Math.round(bid.pricePerTon * m.tonnes) }));
   const total = shares.reduce((s, m) => s + m.amount, 0);
   const debited = await User.updateOne({ _id: bid.buyer, walletBalance: { $gte: total } }, { $inc: { walletBalance: -total } });
   if (!debited.modifiedCount) throw conflict(`The buyer's wallet does not have ${inr(total)}`);
 
-  const done = await ResiduePool.findOneAndUpdate({ _id: pool._id, status: 'RESERVED' }, { $set: { status: 'COLLECTED', completedAt: new Date() } }, { new: true });
+  const done = await ResiduePool.findOneAndUpdate({ _id: pool._id, status: 'RESERVED', $or: [{ 'pickup.date': { $exists: false } }, { 'pickup.confirmedAt': { $type: 'date' } }] }, { $set: { status: 'COLLECTED', completedAt: new Date() } }, { new: true });
   if (!done) {
     await User.updateOne({ _id: bid.buyer }, { $inc: { walletBalance: total } }); // refund
     throw conflict('This pool was already completed');

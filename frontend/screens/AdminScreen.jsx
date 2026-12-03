@@ -10,7 +10,7 @@ import './ProcurementScreen.css';
 import './PhaseFour.css';
 import './AdminScreen.css';
 
-const TABS = [['overview', 'Overview', ShieldCheck], ['centres', 'Centres', Building2], ['people', 'People', Users], ['reviews', 'Reviews', ScrollText], ['audit', 'Audit log', ScrollText]];
+const TABS = [['overview', 'Overview', ShieldCheck], ['centres', 'Centres', Building2], ['people', 'People', Users], ['reviews', 'Reviews', ScrollText], ['issues', 'Order issues', ScrollText], ['audit', 'Audit log', ScrollText]];
 const ROLE_LABEL = { FARMER: 'Farmer', FPO: 'FPO', BUYER: 'Buyer', PROCUREMENT_MANAGER: 'Manager', LOGISTICS_OPERATOR: 'Logistics', ADMIN: 'Admin', HOUSEHOLD: 'Household', BIOGAS: 'Biogas plant', LEARNER: 'Learner', MARKET: 'Market viewer' };
 
 export const AdminScreen = () => {
@@ -30,9 +30,41 @@ export const AdminScreen = () => {
       {tab === 'centres' && <Centres />}
       {tab === 'people' && <People />}
       {tab === 'reviews' && <Reviews />}
+      {tab === 'issues' && <OrderIssues />}
       {tab === 'audit' && <Audit />}
     </div>
   );
+};
+
+const OrderIssues = () => {
+  const issues = useApi(() => api('/admin/order-issues'));
+  if (issues.loading && !issues.data) return <LoadingState />;
+  if (issues.error) return <ErrorState error={issues.error} onRetry={issues.reload} />;
+  if (!issues.data?.length) return <EmptyState title="No fulfilment issues" />;
+  return issues.data.map((row) => <IssueResolution key={row.id} row={row} reload={issues.reload} />);
+};
+
+const IssueResolution = ({ row, reload }) => {
+  const [resolution, setResolution] = useState('');
+  const [error, setError] = useState('');
+  const [busy, run] = useAction();
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      try { await api(`/admin/order-issues/${row.id}/resolve`, { method: 'POST', body: { resolution } }); await reload(); }
+      catch (err) { setError(err.message); }
+    });
+  };
+  return <article className="ui-card">
+    <h2 className="ui-card-title">{row.number} · {row.title}</h2>
+    <p>{row.issue.kind.replaceAll('_', ' ').toLowerCase()} · {row.issue.status.toLowerCase()}</p>
+    <p>{row.issue.description}</p>
+    {row.issue.status === 'OPEN' ? <form onSubmit={submit}>
+      <label className="ui-field"><span>Resolution</span><input required maxLength={500} value={resolution} onChange={(e) => setResolution(e.target.value)} /></label>
+      <button className="ui-btn ui-btn-primary" disabled={busy}>Resolve issue</button>
+    </form> : <p>{row.issue.resolution}</p>}
+    {error && <p role="alert">{error}</p>}
+  </article>;
 };
 
 const short = (d) => d.slice(5);

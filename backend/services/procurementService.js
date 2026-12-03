@@ -13,6 +13,7 @@ import { distanceKm } from '../utils/geo.js';
 import { nextDocumentNumber, nextToken } from './counterService.js';
 import { notify } from './notificationService.js';
 import { delayView } from './paymentDelays.js';
+import { harvestReference } from './harvestService.js';
 
 export const BOOKING_WINDOW_DAYS = 7; // today + next 6 days
 const ACTIVE_QUEUE = ['WAITING', 'CALLED', 'PROCESSING'];
@@ -232,6 +233,7 @@ export const createBooking = async (user, body = {}, { bookedBy } = {}) => {
 
   const crop = await Crop.findById(cropId);
   if (!crop) throw notFound('Crop not found');
+  const harvestPlan = await harvestReference(user, body.harvestPlanId, crop._id);
   if (center.crops?.length && !center.crops.some((c) => String(c) === cropId)) {
     throw badRequest(`${center.name} does not procure ${crop.name}`);
   }
@@ -267,6 +269,7 @@ export const createBooking = async (user, body = {}, { bookedBy } = {}) => {
       crop: crop._id,
       estimatedQuantity,
       bookedBy,
+      harvestPlan,
       status: 'CONFIRMED'
     });
 

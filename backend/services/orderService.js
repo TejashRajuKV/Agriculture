@@ -60,6 +60,7 @@ export const orderView = (o, user) => ({
   delivery: o.delivery?.trip ? { tripId: String(o.delivery.trip), number: o.delivery.number, plate: o.delivery.plate } : null,
   history: (o.history || []).map((h) => ({ status: h.status, at: h.at })),
   nextActions: user && !o.delivery?.trip ? allowedNext(o, user) : [], // a logistics trip moves the order while it is on one
+  issue: o.issue?.status ? o.issue : null,
   createdAt: o.createdAt,
   updatedAt: o.updatedAt
 });
@@ -81,23 +82,26 @@ export const createOrder = async (user, body = {}) => {
   const quantity = v.positiveNumber(body.quantity, 'Quantity', { max: 10000000 });
   const deliveryAddress = v.requiredString(body.deliveryAddress, 'Delivery address', { min: 5, max: 300 });
   const notes = v.optionalString(body.notes, 'Notes', { max: 300 });
+  const expectedPrice = body.expectedUnitPrice == null ? null : v.number(body.expectedUnitPrice, 'Expected price', { min: 0 });
 
   const listing = await Listing.findById(listingId).populate('crop', 'name');
   if (!listing || listing.kind !== 'PRODUCE') throw notFound('Listing not found');
   if (String(listing.seller) === String(user._id)) throw forbidden('You cannot order your own produce');
   if (listing.status !== 'ACTIVE') throw conflict('This listing is not available');
+  if (expectedPrice != null && listing.pricePerUnit !== expectedPrice) throw conflict('The price changed. Review the current price before placing the order.');
   // The minimum order applies unless the buyer takes everything that is left
   const minimum = Math.min(listing.minOrderQuantity || 0, listing.quantityAvailable);
   if (quantity < minimum) throw badRequest(`Minimum order is ${listing.minOrderQuantity} ${listing.unit}`);
 
   // Atomic stock check + decrement: only succeeds if enough stock remains right now
   const reserved = await Listing.findOneAndUpdate(
-    { _id: listing._id, status: 'ACTIVE', quantityAvailable: { $gte: quantity } },
+    { _id: listing._id, status: 'ACTIVE', quantityAvailable: { $gte: quantity }, ...(expectedPrice != null ? { pricePerUnit: expectedPrice } : {}) },
     { $inc: { quantityAvailable: -quantity } },
     { new: true }
   );
   if (!reserved) {
-    const fresh = await Listing.findById(listing._id).select('quantityAvailable unit status');
+    const fresh = await Listing.findById(listing._id).select('quantityAvailable unit status pricePerUnit');
+    if (fresh?.status === 'ACTIVE' && expectedPrice != null && fresh.pricePerUnit !== expectedPrice) throw conflict('The price changed. Review the current price before placing the order.');
     throw conflict(
       fresh?.status === 'ACTIVE'
         ? `Only ${fresh.quantityAvailable} ${fresh.unit} left. Please reduce the quantity.`

@@ -7,9 +7,14 @@ import mongoose from 'mongoose';
 import { asyncHandler, notFound } from '../utils/httpError.js';
 import { ratingFor } from '../services/reviewService.js';
 import { receiptByToken } from '../services/receiptService.js';
+import { publicTrace } from '../services/fpoLotService.js';
 
 // Real, aggregate-only numbers for the landing page (no personal data)
 const router = express.Router();
+router.get('/lots/:token', asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json(await publicTrace(req.params.token));
+}));
 
 router.get(
   '/stats',

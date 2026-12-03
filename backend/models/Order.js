@@ -38,6 +38,14 @@ const orderSchema = new mongoose.Schema(
     totalAmount: { type: Number, required: true, min: 0 },
     deliveryAddress: String,
     notes: String,
+    issue: {
+      kind: String,
+      description: String,
+      status: String,
+      openedAt: Date,
+      resolution: String,
+      resolvedAt: Date
+    },
     status: { type: String, enum: OrderStatus, default: 'PENDING' },
     paymentStatus: { type: String, enum: OrderPaymentStatus, default: 'PENDING' },
     deliveryStatus: { type: String, default: 'NOT_SCHEDULED' }, // NOT_SCHEDULED -> SCHEDULED -> PICKED_UP -> IN_TRANSIT -> DELIVERED
@@ -60,5 +68,6 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ buyer: 1, createdAt: -1 });
 orderSchema.index({ seller: 1, createdAt: -1 });
+orderSchema.index({ 'issue.status': 1, 'issue.openedAt': -1 });
 
 export default mongoose.model('Order', orderSchema);

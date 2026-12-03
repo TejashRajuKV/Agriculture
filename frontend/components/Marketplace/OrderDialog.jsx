@@ -24,12 +24,12 @@ const SellerReviews = ({ sellerId }) => {
   );
 };
 
-export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOrdered }) => {
+export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOrdered, draft }) => {
   const toast = useToast();
-  const { data: l, error } = useApi(() => api(`/marketplace/listings/${listingId}`), [listingId]);
-  const [quantity, setQuantity] = useState('');
-  const [address, setAddress] = useState(defaultAddress || '');
-  const [notes, setNotes] = useState('');
+  const { data: l, error, reload } = useApi(() => api(`/marketplace/listings/${listingId}`), [listingId]);
+  const [quantity, setQuantity] = useState(draft?.quantity ?? '');
+  const [address, setAddress] = useState(draft?.address || defaultAddress || '');
+  const [notes, setNotes] = useState(draft?.notes || '');
   const [formError, setFormError] = useState('');
   const [busy, run] = useAction();
 
@@ -41,11 +41,12 @@ export const OrderDialog = ({ listingId, canOrder, defaultAddress, onClose, onOr
     run(async () => {
       setFormError('');
       try {
-        const order = await api('/orders', { method: 'POST', body: { listingId, quantity: n, deliveryAddress: address, notes } });
+        const order = await api('/orders', { method: 'POST', body: { listingId, quantity: n, deliveryAddress: address, notes, expectedUnitPrice: l.pricePerUnit } });
         toast.success(`Order ${order.orderNumber} placed. The seller has been notified.`);
         onOrdered(order);
       } catch (err) {
         setFormError(err.message);
+        if (err.status === 409) void reload({ quiet: true });
       }
     });
 

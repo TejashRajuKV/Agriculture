@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Layers, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../utils/apiClient.js';
 import { useApi, useAction } from '../../utils/hooks.js';
@@ -86,6 +86,7 @@ const Lot = ({ lot: l, members, busy, act }) => {
 
       {!draft && (
         <div className="fl-money">
+          <TraceLabel lot={l} busy={busy} act={act} />
           <p><strong>{qty(l.soldKg)}</strong> sold of {qty(l.totalKg)} at {inr(l.pricePerKg, { decimals: 2 })}/kg · buyers have paid <strong>{inr(l.received, { decimals: 2 })}</strong> · already paid to members {inr(l.settledGross - l.feeKept, { decimals: 2 })}{l.feeKept ? ` (fee kept ${inr(l.feeKept, { decimals: 2 })})` : ''}</p>
           {l.waitingToPay > 0 ? (
             <form className="fl-inline" onSubmit={(e) => { e.preventDefault(); if (window.confirm(`Pay members from ${inr(l.waitingToPay, { decimals: 2 })} received?${Number(fee) ? ` A ${fee}% fee stays with the FPO.` : ''}`)) act(() => api(`/fpo/lots/${l.id}/settle`, { method: 'POST', body: { feePercent: Number(fee) } }), 'Members paid.'); }}>
@@ -97,4 +98,30 @@ const Lot = ({ lot: l, members, busy, act }) => {
       )}
     </article>
   );
+};
+
+const TraceLabel = ({ lot, busy, act }) => {
+  const url = lot.traceToken ? `${window.location.origin}/?lot=${lot.traceToken}` : '';
+  const [qr, setQr] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    setQr(null);
+    setError('');
+    if (!url) return;
+    let active = true;
+    import('qrcode').then(({ default: QRCode }) => QRCode.toDataURL(url, { width: 180 }))
+      .then((data) => { if (active) setQr(data); })
+      .catch(() => { if (active) setError('Could not generate the QR code. The share link is available.'); });
+    return () => { active = false; };
+  }, [url]);
+  return <div className="expansion-trace">
+    <p><strong>Lot ID</strong> LOT-{lot.id}</p>
+    {url ? <>
+      {qr && <img width="180" height="180" src={qr} alt="QR code for the public lot trace" />}
+      {error && <p role="alert">{error}</p>}
+      <p><a href={url} target="_blank" rel="noreferrer">Open public lot trace</a></p>
+      {qr && <a className="ui-btn ui-btn-outline ui-btn-sm" href={qr} download={`LOT-${lot.id}.png`}>Download QR label</a>}{' '}
+      <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => act(() => api(`/fpo/lots/${lot.id}/trace-link`, { method: 'DELETE' }), 'Trace link revoked.')}>Revoke trace link</button>
+    </> : <button type="button" className="ui-btn ui-btn-outline ui-btn-sm" disabled={busy} onClick={() => act(() => api(`/fpo/lots/${lot.id}/trace-link`, { method: 'POST' }), 'Trace link ready.')}>Create trace link and QR</button>}
+  </div>;
 };

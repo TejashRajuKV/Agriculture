@@ -4,6 +4,7 @@ import { api, qs } from '../utils/apiClient.js';
 import { useApi, useAction } from '../utils/hooks.js';
 import { fmtDateTime, inr, qty } from '../utils/format.js';
 import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../components/Common/UI.jsx';
+import { OrderDialog } from '../components/Marketplace/OrderDialog.jsx';
 import { useToast } from '../components/Common/Toast.jsx';
 import { StarInput, StarsRow } from '../components/Common/Stars.jsx';
 import { useI18n } from '../utils/i18n.jsx';
@@ -122,6 +123,7 @@ export const OrdersScreen = ({ user, highlightId }) => {
               {o.delivery && <DeliveryTracking orderId={o.id} status={o.status} />}
               {o.canReview && <ReviewForm order={o} onDone={() => reload({ quiet: true })} />}
               {o.review && <p className="proc-hint"><StarsRow value={o.review.rating} /> {o.review.comment}</p>}
+              <OrderTools order={o} onChange={() => reload({ quiet: true })} />
 
               {o.nextActions.length > 0 && (
                 <div className="order-actions">
@@ -144,6 +146,51 @@ export const OrdersScreen = ({ user, highlightId }) => {
       </div>
     </div>
   );
+};
+
+const OrderTools = ({ order, onChange }) => {
+  const [repeat, setRepeat] = useState(null);
+  const [listing, setListing] = useState(null);
+  const [report, setReport] = useState(false);
+  const [kind, setKind] = useState('LATE_DELIVERY');
+  const [description, setDescription] = useState('');
+  const [error, setError] = useState('');
+  const [busy, run] = useAction();
+  const start = () => run(async () => {
+    setError('');
+    try {
+      const result = await api(`/orders/${order.id}/reorder`);
+      setRepeat(result);
+      setListing(result.current);
+    } catch (err) { setError(err.message); }
+  });
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      try {
+        await api(`/orders/${order.id}/issue`, { method: 'POST', body: { kind, description } });
+        setReport(false);
+        setError('');
+        onChange();
+      } catch (err) { setError(err.message); }
+    });
+  };
+  return <section>
+    {order.role === 'buyer' && <button type="button" className="ui-btn ui-btn-outline ui-btn-sm" disabled={busy} onClick={start}>Order again</button>}
+    {order.issue ? <p><strong>Fulfilment issue · {order.issue.status.toLowerCase()}</strong><br />{order.issue.description}{order.issue.resolution && <><br />Resolution: {order.issue.resolution}</>}</p>
+      : <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setReport(!report)}>Report fulfilment issue</button>}
+    {report && !order.issue && <form className="ui-form-grid" onSubmit={submit}>
+      <label className="ui-field"><span>Issue type</span><select value={kind} onChange={(e) => setKind(e.target.value)}><option value="LATE_DELIVERY">Late delivery</option><option value="SHORT_QUANTITY">Short quantity</option><option value="QUALITY">Quality</option></select></label>
+      <label className="ui-field"><span>Issue description</span><input required maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
+      <button className="ui-btn ui-btn-primary ui-btn-sm" disabled={busy}>Submit issue</button>
+    </form>}
+    {repeat && !repeat.current && <div>
+      <p>{repeat.alternatives.length ? 'The original listing is unavailable. Choose another listing for this crop.' : 'There are no active alternatives for this crop.'}</p>
+      {repeat.alternatives.map((option) => <button type="button" key={option.id} className="ui-btn ui-btn-outline ui-btn-sm" onClick={() => setListing(option)}>{option.title} · {inr(option.pricePerUnit)}/{option.unit} · {qty(option.available, option.unit)} available</button>)}
+    </div>}
+    {listing && <OrderDialog listingId={listing.id} canOrder draft={{ ...repeat, quantity: listing.unit === repeat.unit ? repeat.quantity : '' }} onClose={() => setListing(null)} onOrdered={() => { setListing(null); setRepeat(null); onChange(); }} />}
+    {error && <p role="alert">{error}</p>}
+  </section>;
 };
 
 // What the delivery trip is doing for this order. Times are the plan, not a live GPS position.

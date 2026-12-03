@@ -25,6 +25,7 @@ import adminRoutes from './routes/admin.js';
 import ledgerRoutes from './routes/ledger.js';
 import wantedRoutes from './routes/wanted.js';
 import publicRoutes from './routes/public.js';
+import harvestRoutes from './routes/harvest.js';
 
 // Builds the Express app without starting it, so tests can run it against a test DB.
 export const createApp = () => {
@@ -44,11 +45,15 @@ export const createApp = () => {
   });
 
   // The browser reaches the API through the Vite proxy; direct calls only from the dev client
-  app.use(cors({ origin: (process.env.CLIENT_ORIGIN || 'http://localhost:3000').split(',') }));
+  const clientOrigins = (process.env.CLIENT_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000')
+    .split(',').map((origin) => origin.trim()).filter(Boolean);
+  app.use(cors({ origin: clientOrigins }));
   // Listing photos arrive as data URLs (up to 3 MB each)
   app.use(express.json({ limit: '6mb' }));
   app.use(express.urlencoded({ extended: true }));
-  app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d', fallthrough: false }));
+  app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }), (_req, res) => {
+    res.status(404).json({ error: 'Photo not found' });
+  });
 
   const mongoReady = () => mongoose.connection.readyState === 1;
 
@@ -100,10 +105,11 @@ export const createApp = () => {
   });
 
   app.get('/api/health', (req, res) => {
-    res.json({
-      status: 'healthy',
+    const connected = mongoReady();
+    res.status(connected ? 200 : 503).json({
+      status: connected ? 'healthy' : 'unavailable',
       timestamp: new Date().toISOString(),
-      mongodb: mongoReady() ? 'connected' : 'disconnected',
+      mongodb: connected ? 'connected' : 'disconnected',
       marketCsv: csvMarket.source() || 'missing'
     });
   });
@@ -132,6 +138,12 @@ export const createApp = () => {
   app.get('/api/market/crop/:crop', cropHandler);
   // Older path kept for compatibility
   app.get('/api/market/:crop', cropHandler);
+  app.use('/api/mandi', mandiRoutes);
+
+  app.use('/api', (_req, res, next) => {
+    if (mongoReady()) return next();
+    res.status(503).json({ error: 'The AgriLoop database is temporarily unavailable. Try again shortly.' });
+  });
 
   // --- Platform APIs ---
   app.use('/api/auth', authRoutes);
@@ -145,7 +157,6 @@ export const createApp = () => {
   app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/waste', wasteRoutes);
   app.use('/api/pools', poolRoutes);
-  app.use('/api/mandi', mandiRoutes);
   app.use('/api/fpo', fpoRoutes);
   app.use('/api/alerts', alertRoutes);
   app.use('/api/machines', machineRoutes);
@@ -156,6 +167,7 @@ export const createApp = () => {
   app.use('/api/ledger', ledgerRoutes);
   app.use('/api/wanted', wantedRoutes);
   app.use('/api/public', publicRoutes);
+  app.use('/api/harvest', harvestRoutes);
 
   app.use('/api', notFoundHandler);
   app.use(errorHandler);

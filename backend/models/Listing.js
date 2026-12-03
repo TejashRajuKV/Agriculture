@@ -50,6 +50,8 @@ const listingSchema = new mongoose.Schema(
     pricePerUnit: { type: Number, min: 0 }, // PRODUCE
     minOrderQuantity: { type: Number, min: 0, default: 1 },
     harvestDate: String,
+    creationKey: String,
+    harvestPlan: { type: mongoose.Schema.Types.ObjectId, ref: 'HarvestPlan' },
     qualityGrade: { type: String, enum: ['A', 'B', 'C', 'UNGRADED'], default: 'UNGRADED' },
     location: { label: String, lat: Number, lng: Number },
     status: { type: String, enum: ListingStatus, default: 'ACTIVE' },
@@ -63,6 +65,7 @@ const listingSchema = new mongoose.Schema(
 );
 
 listingSchema.index({ kind: 1, status: 1, createdAt: -1 });
+listingSchema.index({ seller: 1, creationKey: 1 }, { unique: true, partialFilterExpression: { creationKey: { $type: 'string' } } });
 listingSchema.index({ seller: 1, createdAt: -1 });
 listingSchema.index({ title: 'text', description: 'text', sellerName: 'text' });
 

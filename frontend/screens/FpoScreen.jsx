@@ -7,11 +7,12 @@ import { Stat, EmptyState, LoadingState, ErrorState } from '../components/Common
 import { useToast } from '../components/Common/Toast.jsx';
 import { GlutAlerts } from '../components/Common/GlutAlerts.jsx';
 import { FpoLots } from '../components/Fpo/FpoLots.jsx';
+import { SupplyBoard } from '../components/Fpo/SupplyBoard.jsx';
 import './ProcurementScreen.css';
 import './PhaseFour.css';
 
 // The FPO's working view: who is bringing what this week and whose payment is stuck.
-export const FpoScreen = () => {
+export const FpoScreen = ({ onNavigate }) => {
   const toast = useToast();
   const [busy, run] = useAction();
   const [code, setCode] = useState('');
@@ -69,6 +70,7 @@ export const FpoScreen = () => {
       </section>
 
       <FpoLots members={members} />
+      <SupplyBoard openDemand={() => onNavigate('marketplace', { kind: 'WANTED' })} />
 
       <section className="ui-card">
         <h2 className="ui-card-title"><IndianRupee size={20} /> Members</h2>

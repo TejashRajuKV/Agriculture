@@ -15,8 +15,9 @@ import './ProcurementScreen.css';
 
 // Farmer-facing procurement: find a centre -> book a slot -> track queue, status and payment.
 // `view` / `bookingId` can be set from outside (e.g. opening a notification).
-export const ProcurementScreen = ({ user, initialView, initialBookingId, onBookingOpened }) => {
-  const [view, setView] = useState(initialBookingId ? { name: 'detail', bookingId: initialBookingId } : initialView === 'payments' ? { name: 'payments' } : { name: 'centres' });
+export const ProcurementScreen = ({ user, initialView, initialBookingId, onBookingOpened, harvest, centerId }) => {
+  const [view, setView] = useState(initialBookingId ? { name: 'detail', bookingId: initialBookingId } : initialView === 'payments' ? { name: 'payments' } : centerId ? { name: 'prefill' } : { name: 'centres' });
+  const centre = useApi(() => centerId ? api(`/procurement-centers/${centerId}`) : null, [centerId]);
   const [search, setSearch] = useState('');
   const { t } = useI18n();
 
@@ -56,6 +57,7 @@ export const ProcurementScreen = ({ user, initialView, initialBookingId, onBooki
 
       {['centres', 'book'].includes(view.name) && <GlutAlerts />}
       {view.name === 'centres' && <CentreList user={user} search={search} setSearch={setSearch} onBook={(centre) => setView({ name: 'book', centre })} />}
+      {view.name === 'prefill' && (centre.loading ? <LoadingState /> : centre.error ? <ErrorState error={centre.error} onRetry={centre.reload} /> : centre.data && <BookSlotPanel centre={centre.data} harvest={harvest} onBack={() => setView({ name: 'centres' })} onTrack={(bookingId) => setView({ name: 'detail', bookingId })} />)}
       {view.name === 'book' && (
         <BookSlotPanel
           centre={view.centre}

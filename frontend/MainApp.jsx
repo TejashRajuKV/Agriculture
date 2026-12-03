@@ -24,12 +24,14 @@ import { MarketPricesScreen } from './screens/MarketPricesScreen.jsx';
 import { ProcurementScreen } from './screens/ProcurementScreen.jsx';
 import { ManagerProcurementScreen } from './screens/ManagerProcurementScreen.jsx';
 import { OrdersScreen } from './screens/OrdersScreen.jsx';
+import { HarvestScreen } from './screens/HarvestScreen.jsx';
+import { CircularityScreen } from './screens/CircularityScreen.jsx';
 import { NotificationBell } from './components/Notifications/NotificationBell.jsx';
 import { ProfileDialog } from './components/Common/ProfileDialog.jsx';
 import { LanguageProvider, LanguageSelect, useI18n } from './utils/i18n.jsx';
 import { OfflineBanner } from './components/Common/OfflineBanner.jsx';
 import { ToastProvider, useToast } from './components/Common/Toast.jsx';
-import { LoadingState } from './components/Common/UI.jsx';
+import { ErrorState, LoadingState } from './components/Common/UI.jsx';
 import {
   Plus, Home, ShoppingBag, Calculator, LogOut, Sprout, Flame, BookOpen, CloudRain, TrendingUp, Scale,
   Warehouse, Package, ClipboardList, Info, ChevronDown, MoreHorizontal, Truck, Users, Landmark, ShieldCheck
@@ -41,6 +43,7 @@ import './GlobalStyles.css';
 import './MainApp.css';
 import './components/Common/GSAPAnimations.css';
 import './FarmerUIStyles.css';
+import './screens/Expansion.css';
 
 // Every tab the app knows about
 const TABS = {
@@ -53,6 +56,8 @@ const TABS = {
   logistics: { label: 'Logistics', icon: Truck },
   admin: { label: 'Admin', icon: ShieldCheck },
   ledger: { label: 'Farm notebook', icon: BookOpen },
+  harvest: { label: 'Harvest planner', icon: Sprout },
+  circularity: { label: 'Circularity', icon: Sprout },
   machines: { label: 'Machines', icon: Truck },
   schemes: { label: 'Schemes', icon: Landmark },
   weather: { label: 'Weather', icon: CloudRain },
@@ -68,16 +73,16 @@ const TABS = {
 
 // Primary tabs sit in the header; the rest go under "More" so the header never overflows
 const NAV = {
-  FARMER: { primary: ['dashboard', 'procurement', 'marketplace', 'orders'], more: ['ledger', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
-  FPO: { primary: ['dashboard', 'fpo', 'procurement', 'marketplace'], more: ['orders', 'ledger', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
+  FARMER: { primary: ['dashboard', 'procurement', 'marketplace', 'orders'], more: ['harvest', 'ledger', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
+  FPO: { primary: ['dashboard', 'fpo', 'procurement', 'marketplace'], more: ['harvest', 'circularity', 'orders', 'ledger', 'machines', 'schemes', 'weather', 'market', 'burnvssell', 'planner', 'learning', 'about'] },
   BUYER: { primary: ['dashboard', 'marketplace', 'orders'], more: ['market', 'about'] },
   PROCUREMENT_MANAGER: { primary: ['desk'], more: ['market', 'weather', 'about'] },
   MARKET: { primary: ['market', 'weather', 'marketplace'], more: ['about'] },
   LEARNER: { primary: ['learning'], more: ['about'] },
   HOUSEHOLD: { primary: ['household'], more: ['about'] },
-  BIOGAS: { primary: ['biogas'], more: ['about'] },
+  BIOGAS: { primary: ['biogas'], more: ['marketplace', 'about'] },
   LOGISTICS_OPERATOR: { primary: ['logistics'], more: ['market', 'about'] },
-  ADMIN: { primary: ['admin'], more: ['market', 'about'] }
+  ADMIN: { primary: ['admin'], more: ['circularity', 'market', 'about'] }
 };
 const navFor = (role) => NAV[role] || { primary: [], more: ['about'] };
 const SELLERS = ['FARMER', 'FPO'];
@@ -88,6 +93,7 @@ function AppShell() {
   const tabLabel = (key) => t(`nav.${key}`) === `nav.${key}` ? TABS[key].label : t(`nav.${key}`);
   const [user, setUser] = useState(null);
   const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState(null);
   const [authRole, setAuthRole] = useState(null); // role card chosen on the landing page
   const [activeTab, setActiveTab] = useState('dashboard');
   const [deepLink, setDeepLink] = useState({}); // { bookingId } | { orderId } for the active tab
@@ -120,28 +126,43 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Restore the session from the saved token
-  const restoredRef = useRef(false);
-  useEffect(() => {
-    setUnauthorizedHandler(() => signOut('Your session expired. Please log in again.'));
-    // Once only: a second pass (React dev mode runs effects twice) would send the person home after a deep link opened
-    if (restoredRef.current) return;
-    restoredRef.current = true;
-    currentUser().then((u) => {
+  const restoreSession = useCallback(async () => {
+    setRestoring(true);
+    setRestoreError(null);
+    try {
+      const u = await currentUser({ signal: AbortSignal.timeout(10000) });
       if (u) {
         setUser(u);
         goHome(u);
       }
+    } catch (error) {
+      setRestoreError(error);
+    } finally {
       setRestoring(false);
-    });
-    const month = new Date().getMonth();
-    setCurrentSeason(['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][month]);
-  }, [goHome, signOut]);
+    }
+  }, [goHome]);
+
+  // Restore once even when React re-runs effects in development.
+  const restoredRef = useRef(false);
+  useEffect(() => {
+    setUnauthorizedHandler(() => signOut('Your session expired. Please log in again.'));
+    if (!restoredRef.current) {
+      restoredRef.current = true;
+      void restoreSession();
+      const month = new Date().getMonth();
+      setCurrentSeason(['winter', 'winter', 'spring', 'spring', 'spring', 'summer', 'summer', 'summer', 'autumn', 'autumn', 'autumn', 'winter'][month]);
+    }
+    return () => setUnauthorizedHandler(null);
+  }, [restoreSession, signOut]);
 
   // Keep header points/wallet fresh when switching tabs
   useEffect(() => {
     if (!user) return;
-    currentUser().then((u) => u && setUser(u));
+    const controller = new AbortController();
+    currentUser({ signal: controller.signal }).then((u) => {
+      if (u && !controller.signal.aborted) setUser(u);
+    }).catch(() => {}); // Keep the last known header values during an outage.
+    return () => controller.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
@@ -193,6 +214,7 @@ function AppShell() {
   };
 
   if (restoring) return <div className="app-restoring"><LoadingState text="Opening AgriLoop…" /></div>;
+  if (restoreError) return <div className="app-restoring"><ErrorState error={restoreError} onRetry={restoreSession} /></div>;
   if (!user && authRole) return <NatureAuthScreen role={authRole} onAuthComplete={handleAuthComplete} onBack={() => setAuthRole(null)} />;
   if (!user) return <MainLoginScreen onLogin={(role) => setAuthRole(role)} />;
 
@@ -250,15 +272,17 @@ function AppShell() {
       <EnhancedScrollWrapper className="main-wrapper">
         <main className="main-content">
           {tab === 'dashboard' && <DashboardScreen user={user} onNavigate={navigate} onScanRequest={() => setShowScanner(true)} />}
-          {tab === 'procurement' && <ProcurementScreen user={user} initialView={deepLink.view} initialBookingId={deepLink.bookingId} onBookingOpened={() => setDeepLink({})} />}
+          {tab === 'procurement' && <ProcurementScreen user={user} initialView={deepLink.view} initialBookingId={deepLink.bookingId} harvest={deepLink.harvest} centerId={deepLink.centerId} onBookingOpened={() => setDeepLink({})} />}
           {tab === 'desk' && <ManagerProcurementScreen />}
           {tab === 'marketplace' && (
-            <MarketplaceScreen key={`${marketKind}-${deepLink.listingId || ''}`} user={user} initialKind={marketKind} initialListingId={deepLink.listingId} onListingOpened={() => { try { sessionStorage.removeItem('agriloop_open_listing'); } catch { /* storage unavailable */ } }} onScanRequest={() => setShowScanner(true)} onOrdersRequest={() => navigate('orders')} />
+            <MarketplaceScreen key={`${marketKind}-${deepLink.listingId || ''}`} user={user} initialKind={marketKind} initialListingId={deepLink.listingId} harvest={deepLink.harvest} wantedId={deepLink.wantedId} onListingOpened={() => { try { sessionStorage.removeItem('agriloop_open_listing'); } catch { /* storage unavailable */ } }} onScanRequest={() => setShowScanner(true)} onOrdersRequest={() => navigate('orders')} />
           )}
-          {tab === 'fpo' && <FpoScreen />}
+          {tab === 'fpo' && <FpoScreen onNavigate={navigate} />}
           {tab === 'logistics' && <LogisticsScreen />}
           {tab === 'admin' && <AdminScreen />}
           {tab === 'ledger' && <LedgerScreen />}
+          {tab === 'harvest' && <HarvestScreen key={deepLink.harvestId || ''} user={user} initialId={deepLink.harvestId} onNavigate={navigate} />}
+          {tab === 'circularity' && <CircularityScreen />}
           {tab === 'machines' && <MachinesScreen user={user} />}
           {tab === 'schemes' && <SchemesScreen />}
           {tab === 'orders' && <OrdersScreen user={user} highlightId={deepLink.orderId} />}

@@ -5,7 +5,19 @@ cd backend
 npm test
 ```
 
-This uses Node's built-in test runner with no extra packages. Each file in `tests/suite/` starts the real Express app on a random port against a freshly seeded `agriloop_test` database, and calls it over HTTP.
+This uses Node's built-in test runner. Database suites call the Express app over HTTP on a random port and seed a separate `agriloop_test` database. Set `TEST_MONGODB_URI` if MongoDB uses another port. The connection suite starts Express without MongoDB to check readiness, CSV fallback and upload routing.
+
+Run the frontend checks from `frontend` with the API and web server running. The browser suite uses the seeded farmer account.
+
+```bash
+npm test
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
+
+Set `TEST_WEB_URL` to exercise a preview server on a different port.
+
+The expansion browser suite expects the sample harvest, buyer request, FPO lot and residue pickups from `npm run seed:expansion` in `backend`. The backend expansion suite creates these fixtures in `agriloop_test`.
 
 | File | Covers |
 |---|---|

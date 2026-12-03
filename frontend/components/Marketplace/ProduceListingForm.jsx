@@ -7,6 +7,7 @@ import { Modal } from '../Common/UI.jsx';
 import { PriceGuidance } from '../Common/PriceGuidance.jsx';
 import { resizeImageFile } from '../../utils/image.js';
 import { useToast } from '../Common/Toast.jsx';
+import { draftKey, readDraft, removeDraft, saveDraft } from '../../utils/drafts.js';
 
 // Real mandi price from the AGMARKNET report (₹/quintal -> ₹/kg), clearly labelled as a reference
 const useMandiReference = (crop) => {
@@ -26,22 +27,28 @@ const useMandiReference = (crop) => {
 };
 
 // Create (listing = null) or edit an existing produce listing
-export const ProduceListingForm = ({ crops, listing, onClose, onSaved }) => {
+export const ProduceListingForm = ({ crops, listing, user, harvest, onClose, onSaved }) => {
   const toast = useToast();
   const editing = Boolean(listing);
   const [busy, run] = useAction();
   const [error, setError] = useState('');
-  const [f, setF] = useState(() => ({
-    cropId: listing?.crop?.id || crops[0]?.id || '',
+  const key = draftKey(user, 'listing');
+  const [draft] = useState(() => !editing && !harvest ? readDraft(key) : null);
+  const [notice, setNotice] = useState(draft ? 'Unsent draft restored.' : '');
+  const [f, setF] = useState(() => draft || ({
+    creationKey: crypto.randomUUID(),
+    harvestPlanId: harvest?.harvestPlanId,
+    harvestCropId: harvest?.cropId,
+    cropId: listing?.crop?.id || harvest?.cropId || crops[0]?.id || '',
     title: listing?.title || '',
     description: listing?.description || '',
-    quantity: listing ? String(listing.quantityAvailable) : '',
+    quantity: listing ? String(listing.quantityAvailable) : harvest?.expectedKg || '',
     unit: listing?.unit || 'kg',
     pricePerUnit: listing ? String(listing.pricePerUnit) : '',
-    minOrderQuantity: listing ? String(listing.minOrderQuantity) : '10',
-    harvestDate: listing?.harvestDate || todayIST(),
+    minOrderQuantity: listing ? String(listing.minOrderQuantity) : harvest ? String(Math.min(10, harvest.expectedKg)) : '10',
+    harvestDate: listing?.harvestDate || harvest?.startsOn || todayIST(),
     qualityGrade: listing?.qualityGrade || 'A',
-    location: listing?.location || '',
+    location: listing?.location || harvest?.district || '',
     image: null
   }));
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
@@ -72,6 +79,8 @@ export const ProduceListingForm = ({ crops, listing, onClose, onSaved }) => {
             }
           : {
               kind: 'PRODUCE',
+              creationKey: f.creationKey,
+              harvestPlanId: f.cropId === f.harvestCropId ? f.harvestPlanId : undefined,
               cropId: f.cropId,
               title: f.title || undefined,
               description: f.description,
@@ -84,9 +93,11 @@ export const ProduceListingForm = ({ crops, listing, onClose, onSaved }) => {
               location: f.location || undefined,
               image: f.image || undefined
             };
+        if (!editing) saveDraft(key, { ...f, image: null });
         const saved = editing
           ? await api(`/marketplace/listings/${listing.id}`, { method: 'PATCH', body })
           : await api('/marketplace/listings', { method: 'POST', body });
+        if (!editing) removeDraft(key);
         toast.success(editing ? 'Listing updated.' : 'Your produce is now listed.');
         onSaved(saved);
       } catch (err) {
@@ -103,6 +114,7 @@ export const ProduceListingForm = ({ crops, listing, onClose, onSaved }) => {
       footer={
         <>
           <button type="button" className="ui-btn ui-btn-ghost" onClick={onClose}>Cancel</button>
+          {!editing && <button type="button" className="ui-btn ui-btn-outline" onClick={() => setNotice(saveDraft(key, { ...f, image: null }) ? 'Unsent draft saved on this device. Reattach any photo before publishing.' : 'This device could not save the draft.')}>Save offline draft</button>}
           <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={submit}>
             {busy ? 'Saving…' : editing ? 'Save changes' : 'Publish listing'}
           </button>
@@ -187,6 +199,7 @@ export const ProduceListingForm = ({ crops, listing, onClose, onSaved }) => {
           <textarea rows={3} maxLength={1000} value={f.description} onChange={set('description')} placeholder="Variety, size, packing, storage…" />
         </label>
       </div>
+      {notice && <p role="status">{notice}</p>}
       {error && <p className="ui-field-error" role="alert">{error}</p>}
     </Modal>
   );

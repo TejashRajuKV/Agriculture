@@ -19,6 +19,7 @@ const procurementBookingSchema = new mongoose.Schema(
     slotStart: String,
     slotEnd: String,
     crop: { type: mongoose.Schema.Types.ObjectId, ref: 'Crop', required: true },
+    harvestPlan: { type: mongoose.Schema.Types.ObjectId, ref: 'HarvestPlan' },
     estimatedQuantity: { type: Number, required: true, min: 1 }, // kg
     bookedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // set when a manager booked on the farmer's behalf
     status: { type: String, enum: BookingStatus, default: 'BOOKED' },

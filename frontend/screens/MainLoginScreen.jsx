@@ -1,12 +1,8 @@
-import React, { useState, useLayoutEffect, useRef } from 'react';
-import { UserRole } from '../utils/types.js';
-import { Sprout } from 'lucide-react';
-import { EnhancedScrollWrapper } from '../components/Common/EnhancedScroll.jsx';
+import React from 'react';
 import { Landing3D } from '../components/Landing/Landing3D.jsx';
 import './LoginScreen.css';
-import '../components/Landing/Landing.css';
-import gsap from 'gsap';
 
+// The landing page. Choosing a role (or "Log in") calls onLogin(roleId); MainApp then shows the auth screen.
 export const LoginScreen = ({ onLogin }) => {
   return <Landing3D onGetStarted={onLogin} />;
 };

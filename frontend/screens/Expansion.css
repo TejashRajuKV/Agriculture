@@ -1,0 +1,42 @@
+.expansion-page {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.expansion-page > .ui-btn {
+  justify-self: start;
+}
+
+.expansion-page .expansion-option + .expansion-option {
+  border-top: 1px solid #d5e2dc;
+  margin-top: .85rem;
+  padding-top: .85rem;
+}
+
+.expansion-scroll {
+  overflow: auto;
+  width: 100%;
+}
+
+.expansion-trace {
+  border-top: 1px solid #d5e2dc;
+  margin-block: .75rem;
+  overflow-wrap: anywhere;
+  padding-top: .75rem;
+}
+
+.expansion-trace img {
+  display: block;
+}
+
+.pickup-panel {
+  border-top: 1px solid #d5e2dc;
+  display: grid;
+  gap: .65rem;
+  padding-block: .65rem;
+}
+
+.pickup-panel > .ui-btn {
+  justify-self: start;
+}

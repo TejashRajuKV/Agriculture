@@ -5,6 +5,7 @@ const TIMEOUT_MS = 4000;
 const cache = new Map(); // "lat,lng" -> { at, byDate }
 
 export const clearWeatherCache = () => cache.clear();
+export const advisoryUrl = 'https://mausam.imd.gov.in/responsive/agromet_adv_ser_district_current_en.php';
 
 const enabled = () => process.env.DISABLE_WEATHER !== '1';
 
@@ -29,5 +30,5 @@ export const rainForecast = async (lat, lng, date) => {
     }
   }
   const day = hit.byDate.get(date);
-  return day && day.rainChancePercent != null ? day : null;
+  return day && day.rainChancePercent != null ? { ...day, fetchedAt: new Date(hit.at).toISOString() } : null;
 };

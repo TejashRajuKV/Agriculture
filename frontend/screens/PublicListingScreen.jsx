@@ -1,24 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { MapPin, CalendarDays, Sprout } from 'lucide-react';
 import { inr, qty, fmtDate } from '../utils/format.js';
 import { LanguageProvider, LanguageSelect } from '../utils/i18n.jsx';
 import { SellerRating } from '../components/Common/Stars.jsx';
+import { ErrorState } from '../components/Common/UI.jsx';
+import { api } from '../utils/apiClient.js';
+import { useApi } from '../utils/hooks.js';
 import './PublicListingScreen.css';
 
 // What someone sees when they open a shared listing link, before they have an account.
 // It shows only what a shop window would: no contact details. Ordering needs a login.
 export const PublicListingScreen = ({ id }) => {
-  const [state, setState] = useState({ loading: true, listing: null });
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/public/listings/${encodeURIComponent(id)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((listing) => live && setState({ loading: false, listing }))
-      .catch(() => live && setState({ loading: false, listing: null }));
-    return () => { live = false; };
-  }, [id]);
-
-  const l = state.listing;
+  const { data: l, error, loading, reload } = useApi(
+    () => api(`/public/listings/${encodeURIComponent(id)}`, { anonymous: true }), [id]
+  );
   return (
     <LanguageProvider>
       <main className="pub">
@@ -26,8 +21,9 @@ export const PublicListingScreen = ({ id }) => {
           <a href="/" className="pub-logo"><Sprout size={22} /> AgriLoop</a>
           <LanguageSelect />
         </header>
-        {state.loading && <p className="pub-note">Loading…</p>}
-        {!state.loading && !l && (
+        {loading && <p className="pub-note">Loading…</p>}
+        {error && error.status !== 404 && <ErrorState error={error} onRetry={reload} />}
+        {error?.status === 404 && (
           <section className="pub-card">
             <h1>This listing is no longer available</h1>
             <p>It may have sold out or been removed by the farmer.</p>

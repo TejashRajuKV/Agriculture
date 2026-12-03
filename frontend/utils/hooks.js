@@ -3,17 +3,17 @@ import { getToken } from './apiClient.js';
 
 // Offline copies of the last good answer, kept on this phone per signed-in user.
 // Cleared on logout (see setToken). Storage can be unavailable, so every access is guarded.
-const cacheName = (key) => `agriloop_cache:${(getToken() || 'anon').slice(-12)}:${key}`;
+const cacheName = (key, token) => `agriloop_cache:${(token || 'anon').slice(-12)}:${key}`;
 const readCache = (key) => {
   try {
-    return JSON.parse(localStorage.getItem(cacheName(key)) || 'null');
+    return JSON.parse(localStorage.getItem(key) || 'null');
   } catch {
     return null;
   }
 };
 const writeCache = (key, data) => {
   try {
-    localStorage.setItem(cacheName(key), JSON.stringify({ at: Date.now(), data }));
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), data }));
   } catch { /* full or blocked: just no offline copy */ }
 };
 
@@ -26,14 +26,16 @@ export const useApi = (loader, deps = [], { pollMs, cacheKey } = {}) => {
   loaderRef.current = loader;
 
   const load = useCallback(async ({ quiet = false } = {}) => {
+    const token = getToken();
+    const key = cacheKey && cacheName(cacheKey, token);
     if (!quiet) setState((s) => ({ ...s, loading: true, error: null }));
     try {
       const data = await loaderRef.current();
-      if (cacheKey) writeCache(cacheKey, data);
+      if (key && token === getToken()) writeCache(key, data);
       setState({ data, error: null, loading: false, savedAt: null });
       return data;
     } catch (error) {
-      const saved = cacheKey && error?.status === 0 ? readCache(cacheKey) : null;
+      const saved = key && token === getToken() && [0, 502, 503, 504].includes(error?.status) ? readCache(key) : null;
       if (saved) {
         setState({ data: saved.data, error: null, loading: false, savedAt: saved.at });
         return saved.data;

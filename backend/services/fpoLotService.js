@@ -1,4 +1,7 @@
 import FpoLot from '../models/FpoLot.js';
+import { randomBytes } from 'node:crypto';
+import Wanted from '../models/Wanted.js';
+import { addDays, daysBetween, todayIST } from '../utils/dates.js';
 import Fpo from '../models/Fpo.js';
 import Order from '../models/Order.js';
 import Listing from '../models/Listing.js';
@@ -36,6 +39,64 @@ const topGrade = (lot) => {
   return Object.entries(by).sort((a, b) => b[1] - a[1])[0]?.[0] || 'UNGRADED';
 };
 
+export const supplyBoard = async (user) => {
+  const fpo = await myFpo(user);
+  const today = todayIST();
+  const firstWeek = addDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const [lots, demand] = await Promise.all([
+    FpoLot.find({ fpo: fpo._id, status: { $in: ['DRAFT', 'LISTED'] } }).select('crop cropName contributions.kg listing').lean(),
+    Wanted.find({ status: 'OPEN', remainingKg: { $gt: 0 }, neededBy: { $gte: today, $lt: addDays(firstWeek, 28) } }).select('crop cropName remainingKg neededBy').lean()
+  ]);
+  const listings = await Listing.find({ _id: { $in: lots.map((lot) => lot.listing).filter(Boolean) }, status: 'ACTIVE' }).select('quantityAvailable').lean();
+  const available = new Map(listings.map((listing) => [String(listing._id), listing.quantityAvailable]));
+  const rows = new Map();
+  const rowFor = (crop, name, week) => {
+    const key = `${crop}:${week}`;
+    if (!rows.has(key)) rows.set(key, { cropId: crop, crop: name, week, supplyKg: 0, demandKg: 0 });
+    return rows.get(key);
+  };
+  for (const lot of lots) {
+    const kg = lot.listing ? available.get(String(lot.listing)) || 0 : totalKg(lot);
+    if (kg) rowFor(lot.crop, lot.cropName, firstWeek).supplyKg += kg;
+  }
+  for (const request of demand) {
+    const week = addDays(firstWeek, Math.floor(daysBetween(firstWeek, request.neededBy) / 7) * 7);
+    rowFor(request.crop, request.cropName, week).demandKg += request.remainingKg;
+  }
+  return [...rows.values()].map((row) => ({ ...row, remainingKg: Math.max(0, round2(row.demandKg - row.supplyKg)) }))
+    .sort((a, b) => a.week.localeCompare(b.week) || a.crop.localeCompare(b.crop));
+};
+
+export const setTraceLink = async (user, id, enabled) => {
+  const { lot } = await loadLot(user, id);
+  if (!enabled) {
+    await FpoLot.updateOne({ _id: lot._id }, { $unset: { traceToken: '' } });
+    return { token: null };
+  }
+  if (lot.status !== 'LISTED' || !lot.listing) throw conflict('Publish this lot before sharing its trace');
+  const updated = await FpoLot.findOneAndUpdate({ _id: lot._id, status: 'LISTED', traceToken: { $exists: false } }, { $set: { traceToken: randomBytes(24).toString('hex') } }, { new: true });
+  const shared = updated || await FpoLot.findOne({ _id: lot._id, status: 'LISTED' });
+  if (!shared?.traceToken) throw notFound('Lot trace unavailable');
+  return { token: shared.traceToken };
+};
+
+export const publicTrace = async (token) => {
+  if (!/^[a-f0-9]{48}$/.test(token)) throw notFound('Lot trace unavailable');
+  const lot = await FpoLot.findOne({ traceToken: token, status: 'LISTED' }).lean();
+  if (!lot) throw notFound('Lot trace unavailable');
+  const [fpo, orders, listing] = await Promise.all([
+    Fpo.findById(lot.fpo).select('location').lean(),
+    Order.find({ listing: lot.listing }).select('history.status history.at').lean(),
+    Listing.findById(lot.listing).select('createdAt qualityGrade').lean()
+  ]);
+  const events = orders.flatMap((order) => order.history)
+    .filter((event) => ['PICKED_UP', 'DELIVERED'].includes(event.status))
+    .map((event) => ({ label: event.status === 'PICKED_UP' ? 'Dispatched' : 'Delivered', at: event.at }));
+  if (listing?.createdAt) events.push({ label: 'Published', at: listing.createdAt });
+  events.sort((a, b) => a.at - b.at);
+  return { lotId: `LOT-${lot._id}`, crop: lot.cropName, district: fpo?.location?.split(',').at(-2)?.trim() || null, grade: listing?.qualityGrade || topGrade(lot), events };
+};
+
 // What buyers have actually paid for this lot (delivered and paid orders), counted when the lot is read
 const salesOf = async (lot) => {
   if (!lot.listing) return { soldKg: 0, received: 0, orders: 0 };
@@ -56,6 +117,7 @@ export const lotView = async (lot, user) => {
   const payable = round2(Math.max(0, sales.received - lot.settledGross));
   return {
     id: String(lot._id),
+    traceToken: lot.traceToken || null,
     crop: { id: String(lot.crop), name: lot.cropName },
     status: lot.status,
     totalKg: total,

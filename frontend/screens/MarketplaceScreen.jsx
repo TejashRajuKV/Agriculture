@@ -19,7 +19,7 @@ import './MarketplaceScreen.css';
 const CROP_EMOJI = { Tomato: '🍅', Onion: '🧅', Potato: '🥔', Paddy: '🌾', Wheat: '🌾', Maize: '🌽', Cotton: '☁️', Mustard: '🌼', Soyabean: '🫘', Groundnut: '🥜' };
 
 // One marketplace, two kinds: fresh produce (fixed price + orders) and crop residue (bidding)
-export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initialKind = 'PRODUCE', initialListingId = null, onListingOpened }) => {
+export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initialKind = 'PRODUCE', initialListingId = null, onListingOpened, harvest, wantedId }) => {
   const [kind, setKind] = useState(initialKind);
   const { t } = useI18n();
   return (
@@ -44,22 +44,22 @@ export const MarketplaceScreen = ({ user, onScanRequest, onOrdersRequest, initia
           </button>
         </div>
       </div>
-      {kind === 'PRODUCE' && <ProduceMarket user={user} onOrdersRequest={onOrdersRequest} initialListingId={initialListingId} onListingOpened={onListingOpened} />}
+      {kind === 'PRODUCE' && <ProduceMarket user={user} onOrdersRequest={onOrdersRequest} initialListingId={initialListingId} onListingOpened={onListingOpened} harvest={harvest} />}
       {kind === 'RESIDUE' && <ResidueMarket user={user} onScanRequest={onScanRequest} />}
       {kind === 'POOLS' && <PoolsMarket user={user} />}
-      {kind === 'WANTED' && <WantedBoard user={user} onOrdersRequest={onOrdersRequest} />}
+      {kind === 'WANTED' && <WantedBoard user={user} onOrdersRequest={onOrdersRequest} initialId={wantedId} />}
     </div>
   );
 };
 
-const ProduceMarket = ({ user, onOrdersRequest, initialListingId, onListingOpened }) => {
+const ProduceMarket = ({ user, onOrdersRequest, initialListingId, onListingOpened, harvest }) => {
   const toast = useToast();
   const { t } = useI18n();
   const isSeller = ['FARMER', 'FPO'].includes(user.role);
   const isBuyer = user.role === 'BUYER';
   const [filters, setFilters] = useState({ search: '', cropId: '', quality: '', sellerType: '', sort: 'newest', mine: false });
   const [searchText, setSearchText] = useState('');
-  const [editing, setEditing] = useState(null); // null | 'new' | listing
+  const [editing, setEditing] = useState(harvest ? 'new' : null);
   // A shared listing link opens straight on that listing
   const [viewing, setViewing] = useState(initialListingId || null);
   React.useEffect(() => { if (initialListingId) onListingOpened?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -226,6 +226,8 @@ const ProduceMarket = ({ user, onOrdersRequest, initialListingId, onListingOpene
       {editing && crops && (
         <ProduceListingForm
           crops={crops}
+          user={user}
+          harvest={harvest}
           listing={editing === 'new' ? null : editing}
           onClose={() => setEditing(null)}
           onSaved={() => {

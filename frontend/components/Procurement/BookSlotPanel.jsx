@@ -28,13 +28,13 @@ const useRain = (loc, date) => {
 };
 
 // Date -> slot -> crop + quantity -> confirm. The token is created by the server.
-export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
+export const BookSlotPanel = ({ centre, onBack, onTrack, harvest }) => {
   const toast = useToast();
   const { t } = useI18n();
-  const [date, setDate] = useState(todayIST());
+  const [date, setDate] = useState(harvest?.startsOn > todayIST() ? harvest.startsOn : todayIST());
   const [slotId, setSlotId] = useState(null);
-  const [cropId, setCropId] = useState(centre.crops[0]?.id || '');
-  const [quantity, setQuantity] = useState('');
+  const [cropId, setCropId] = useState(centre.crops.find((crop) => crop.id === harvest?.cropId)?.id || centre.crops[0]?.id || '');
+  const [quantity, setQuantity] = useState(harvest?.expectedKg || '');
   const [formError, setFormError] = useState('');
   const [confirmed, setConfirmed] = useState(null);
   const [busy, run] = useAction();
@@ -55,7 +55,7 @@ export const BookSlotPanel = ({ centre, onBack, onTrack }) => {
     if (!Number.isFinite(q) || q <= 0) return setFormError(t('bs.err.qty'));
     run(async () => {
       try {
-        const booking = await api('/procurement/bookings', { method: 'POST', body: { slotId: slot.id, cropId, estimatedQuantity: q } });
+        const booking = await api('/procurement/bookings', { method: 'POST', body: { slotId: slot.id, cropId, estimatedQuantity: q, harvestPlanId: cropId === harvest?.cropId ? harvest.harvestPlanId : undefined } });
         setConfirmed(booking);
         toast.success(t('bs.toast', { token: booking.token }));
       } catch (err) {

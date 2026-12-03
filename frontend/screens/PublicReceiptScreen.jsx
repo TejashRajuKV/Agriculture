@@ -1,22 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Sprout, Printer, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { inr, qty, fmtDate, fmtDateTime } from '../utils/format.js';
 import { LanguageProvider } from '../utils/i18n.jsx';
+import { ErrorState } from '../components/Common/UI.jsx';
+import { api } from '../utils/apiClient.js';
+import { useApi } from '../utils/hooks.js';
 import './PublicReceiptScreen.css';
 
 // What a lender or buyer sees when a farmer shares a receipt link. It is read live from the centre's record.
 export const PublicReceiptScreen = ({ token }) => {
-  const [state, setState] = useState({ loading: true, r: null });
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/public/receipts/${encodeURIComponent(token)}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((r) => live && setState({ loading: false, r }))
-      .catch(() => live && setState({ loading: false, r: null }));
-    return () => { live = false; };
-  }, [token]);
-
-  const r = state.r;
+  const { data: r, error, loading, reload } = useApi(
+    () => api(`/public/receipts/${encodeURIComponent(token)}`, { anonymous: true }), [token]
+  );
   return (
     <LanguageProvider>
       <main className="rcpt">
@@ -24,8 +19,9 @@ export const PublicReceiptScreen = ({ token }) => {
           <a href="/" className="rcpt-logo"><Sprout size={22} /> AgriLoop</a>
           {r && <button type="button" className="rcpt-print" onClick={() => window.print()}><Printer size={16} /> Print or save as PDF</button>}
         </header>
-        {state.loading && <p className="rcpt-note">Loading…</p>}
-        {!state.loading && !r && (
+        {loading && <p className="rcpt-note">Loading…</p>}
+        {error && error.status !== 404 && <ErrorState error={error} onRetry={reload} />}
+        {error?.status === 404 && (
           <section className="rcpt-card"><h1>This receipt is not available</h1><p>The link may be wrong, or the farmer has stopped sharing it.</p></section>
         )}
         {r && (

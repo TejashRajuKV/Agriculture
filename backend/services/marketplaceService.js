@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Listing from '../models/Listing.js';
+import { harvestReference } from './harvestService.js';
 import Crop from '../models/Crop.js';
 import Order from '../models/Order.js';
 import User, { Roles } from '../models/User.js';
@@ -155,8 +156,15 @@ const locationFor = async (user, label) => {
 
 export const createProduceListing = async (user, body = {}) => {
   const seller = sellerFields(user);
+  const creationKey = v.optionalString(body.creationKey, 'Creation key', { max: 80 });
+  const key = { seller: user._id, creationKey };
+  if (creationKey) {
+    const existing = await Listing.findOne(key).populate('crop', 'name');
+    if (existing) return listingView(existing, user);
+  }
   const crop = await Crop.findById(v.objectId(body.cropId, 'crop id'));
   if (!crop) throw notFound('Crop not found');
+  const harvestPlan = await harvestReference(user, body.harvestPlanId, crop._id);
   const quantity = v.positiveNumber(body.quantity, 'Quantity', { max: 10000000 });
   const unit = v.oneOf(body.unit || 'kg', 'Unit', ['kg', 'quintal', 'ton']);
   const pricePerUnit = v.number(body.pricePerUnit, 'Price per unit', { min: 0, max: 10000000 });
@@ -165,8 +173,10 @@ export const createProduceListing = async (user, body = {}) => {
 
   const listing = await Listing.create({
     kind: 'PRODUCE',
+    ...(creationKey ? { creationKey } : {}),
     ...seller,
     crop: crop._id,
+    harvestPlan,
     title: v.optionalString(body.title, 'Title', { max: 100 }) || crop.name,
     description: v.optionalString(body.description, 'Description', { max: 1000 }),
     image: await saveDataUrlImage(body.image),
@@ -179,6 +189,11 @@ export const createProduceListing = async (user, body = {}) => {
     qualityGrade: v.oneOf(body.qualityGrade || 'UNGRADED', 'Quality grade', ['A', 'B', 'C', 'UNGRADED']),
     location: await locationFor(user, body.location),
     status: body.status === 'DRAFT' ? 'DRAFT' : 'ACTIVE'
+  }).catch(async (error) => {
+    if (!creationKey || error.code !== 11000) throw error;
+    const existing = await Listing.findOne(key);
+    if (!existing) throw error;
+    return existing;
   });
   await listing.populate('crop', 'name');
   return listingView(listing, user);

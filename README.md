@@ -116,7 +116,7 @@ backend/
 ```bash
 cd backend
 npm install          # Install dependencies
-npm start           # Start production server (port 5000)
+npm start           # Start the API server (port 5001)
 npm run dev         # Start development server with nodemon
 npm run simple      # Start basic server
 npm test            # Run tests
@@ -160,14 +160,14 @@ npm run dev
 ### 4. Run the tests
 ```bash
 cd backend
-npm test        # 114 API tests against a separate "agriloop_test" database
+npm test        # API tests use a separate "agriloop_test" database
 ```
 
 ## 📡 API Communication
 
 - **Frontend**: Runs on `http://localhost:3000`
 - **Backend**: Runs on `http://localhost:5001`
-- **Proxy**: Frontend proxies `/api/*` and `/uploads/*` to the backend
+- Vite proxies `/api/*` and `/uploads/*` in development and preview. Set `API_TARGET` in `frontend/.env.local` if the API uses a different port or host.
 
 ## 🌾 Procurement & Marketplace platform (Milestone 1)
 
@@ -202,6 +202,8 @@ The seed puts a live queue at Mandya for **today**: token 039 is being weighed a
 
 More detail: [architecture](docs/architecture.md) · [database](docs/database.md) · [procurement](docs/procurement.md) · [marketplace](docs/marketplace.md) · [API](docs/api.md) · [testing](docs/testing.md)
 
+The [expansion guide](docs/expansion.md) covers harvest planning and sale comparison, buyer and FPO workflows, and measured residue collection. Run `npm run seed:expansion` from `backend` to add the walkthrough records to an existing demo database.
+
 **Next milestones:** logistics (vehicles, deliveries, route optimisation), demand forecasting and price estimation (local scikit-learn models), admin dashboard.
 
 ## 🗂️ Key Files
@@ -229,7 +231,7 @@ More detail: [architecture](docs/architecture.md) · [database](docs/database.md
 ```bash
 cd frontend
 npm run build
-# Deploy 'dist' folder to static hosting
+# Run npm run preview for a local production-build check
 ```
 
 ### Backend (Node.js Server)
@@ -238,6 +240,8 @@ cd backend
 npm start
 # Deploy to Node.js hosting service
 ```
+
+For a deployment, serve the built frontend and forward `/api/*` and `/uploads/*` on the same origin to Express.
 
 ## 📝 Benefits of This Structure
 

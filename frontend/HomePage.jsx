@@ -1,10 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import ReactDOM from 'react-dom/client';
 import MainApp from './MainApp.jsx';
 import './ModernStyles.css';
-import { Landing3D } from './components/Landing/Landing3D.jsx';
 import { PublicListingScreen } from './screens/PublicListingScreen.jsx';
 import { PublicReceiptScreen } from './screens/PublicReceiptScreen.jsx';
+import { LotTraceScreen } from './screens/LotTraceScreen.jsx';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -17,10 +17,11 @@ const root = ReactDOM.createRoot(rootElement);
 const params = new URLSearchParams(window.location.search);
 const sharedListing = params.get('listing');
 const sharedReceipt = params.get('receipt');
+const lotTrace = params.get('lot');
 
 root.render(
   <React.StrictMode>
-    {sharedReceipt ? <PublicReceiptScreen token={sharedReceipt} /> : sharedListing ? <PublicListingScreen id={sharedListing} /> : <MainApp />}
+    {lotTrace ? <LotTraceScreen token={lotTrace} /> : sharedReceipt ? <PublicReceiptScreen token={sharedReceipt} /> : sharedListing ? <PublicListingScreen id={sharedListing} /> : <MainApp />}
   </React.StrictMode>
 );
 // Offline shell (production builds only, so the dev server is never cached)

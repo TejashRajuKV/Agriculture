@@ -27,7 +27,7 @@ export const setToken = (token) => {
     else {
       localStorage.removeItem(TOKEN_KEY);
       // Saved offline copies belong to the person who just left (shared phones)
-      Object.keys(localStorage).filter((k) => k.startsWith('agriloop_cache:')).forEach((k) => localStorage.removeItem(k));
+      Object.keys(localStorage).filter((k) => k.startsWith('agriloop_cache:') || k.startsWith('agriloop_draft:')).forEach((k) => localStorage.removeItem(k));
     }
   } catch {
     /* session will just not survive a reload */
@@ -39,8 +39,8 @@ export const setUnauthorizedHandler = (fn) => {
   onUnauthorized = fn;
 };
 
-export const api = async (path, { method = 'GET', body, signal } = {}) => {
-  const token = getToken();
+export const api = async (path, { method = 'GET', body, signal, anonymous = false, responseType = 'json' } = {}) => {
+  const token = anonymous ? null : getToken();
   let res;
   try {
     res = await fetch(`/api${path}`, {
@@ -53,15 +53,22 @@ export const api = async (path, { method = 'GET', body, signal } = {}) => {
       body: body !== undefined ? JSON.stringify(body) : undefined
     });
   } catch (err) {
-    if (err.name === 'AbortError') throw err;
-    throw new ApiError('Cannot reach the AgriLoop server. Check your internet connection and try again.', 0);
+    if (signal?.aborted) throw err;
+    throw new ApiError('Cannot reach the AgriLoop server. Try again shortly.', 0);
   }
 
-  const data = await res.json().catch(() => ({}));
+  if (res.ok && responseType === 'text') return res.text();
+  let data;
+  try {
+    data = await res.json();
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    if (res.ok) throw new ApiError('The AgriLoop server returned an unexpected response. Try again shortly.', res.status);
+  }
   if (!res.ok) {
-    if (res.status === 401 && token && onUnauthorized) onUnauthorized();
-    const detail = Array.isArray(data.details) ? ` (${data.details.join(', ')})` : '';
-    throw new ApiError((data.error || 'Something went wrong. Please try again.') + detail, res.status, data.details);
+    if (res.status === 401 && token && token === getToken()) onUnauthorized?.();
+    const detail = Array.isArray(data?.details) ? ` (${data.details.join(', ')})` : '';
+    throw new ApiError((data?.error || 'Something went wrong. Please try again.') + detail, res.status, data?.details);
   }
   return data;
 };

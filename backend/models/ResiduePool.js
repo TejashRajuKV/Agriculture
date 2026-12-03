@@ -39,11 +39,24 @@ const poolSchema = new mongoose.Schema(
     lockedMembers: [memberSchema], // snapshot taken when a bid is accepted; payout uses this
     bids: [poolBidSchema],
     acceptedBid: mongoose.Schema.Types.ObjectId,
+    pickup: {
+      date: String,
+      from: String,
+      to: String,
+      collector: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      balerBooking: { type: mongoose.Schema.Types.ObjectId, ref: 'MachineBooking' },
+      scheduledAt: Date,
+      measuredKg: Number,
+      destination: String,
+      weighedAt: Date,
+      confirmedAt: Date
+    },
     status: { type: String, enum: PoolStatus, default: 'OPEN' },
     completedAt: Date
   },
   { timestamps: true }
 );
 poolSchema.index({ status: 1, state: 1, district: 1 });
+poolSchema.index({ 'pickup.date': 1, status: 1 });
 
 export default mongoose.model('ResiduePool', poolSchema);

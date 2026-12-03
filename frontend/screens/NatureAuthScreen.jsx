@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { login, register, requestOtp, verifyOtp } from '../utils/authService.js';
+import { login, register, requestOtp, verifyOtp, loginWithPin } from '../utils/authService.js';
 import { useI18n, LanguageSelect } from '../utils/i18n.jsx';
 import './NatureAuthScreen.css';
 
@@ -29,6 +29,8 @@ export const NatureAuthScreen = ({ role, onAuthComplete, onBack }) => {
   const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', location: '', buyerType: 'INDIVIDUAL' });
   const { t } = useI18n();
   const [useOtp, setUseOtp] = useState(false);
+  const [usePin, setUsePin] = useState(false);
+  const [pin, setPin] = useState('');
   const [otpStep, setOtpStep] = useState('phone'); // phone -> code
   const [code, setCode] = useState('');
   const [info, setInfo] = useState('');
@@ -50,6 +52,19 @@ export const NatureAuthScreen = ({ role, onAuthComplete, onBack }) => {
       } else {
         onAuthComplete(await verifyOtp(form.phone, code));
       }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePin = async (e) => {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      onAuthComplete(await loginWithPin(form.phone, pin));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -99,7 +114,17 @@ export const NatureAuthScreen = ({ role, onAuthComplete, onBack }) => {
         )}
         {mode === 'register' && <p className="auth-role-note">Signing up as a <strong>{ROLE_LABELS[role]}</strong></p>}
 
-        {mode === 'login' && useOtp ? (
+        {mode === 'login' && usePin ? (
+          <form onSubmit={handlePin} className="auth-form" noValidate>
+            <input type="tel" inputMode="numeric" placeholder={t('auth.phone')} value={form.phone} onChange={set('phone')} className="auth-input" autoComplete="tel" aria-label={t('auth.phone')} />
+            <input type="password" inputMode="numeric" maxLength={6} placeholder={t('auth.pin')} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} className="auth-input" autoComplete="current-password" aria-label={t('auth.pin')} />
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            <button type="submit" className="auth-button" disabled={busy || pin.length !== 6}>{busy ? '…' : t('auth.pinLogin')}</button>
+            <button type="button" className="auth-back" onClick={() => { setUsePin(false); setUseOtp(true); setError(''); }}>{t('auth.useCode')}</button>
+            <button type="button" className="auth-back" onClick={() => { setUsePin(false); setError(''); }}>{t('auth.useEmail')}</button>
+            <p className="auth-role-note">{t('auth.pinHint')}</p>
+          </form>
+        ) : mode === 'login' && useOtp ? (
           <form onSubmit={handleOtp} className="auth-form" noValidate>
             <input type="tel" inputMode="numeric" placeholder={t('auth.phone')} value={form.phone} onChange={set('phone')} className="auth-input" autoComplete="tel" aria-label={t('auth.phone')} disabled={otpStep === 'code'} />
             {otpStep === 'code' && (
@@ -112,6 +137,9 @@ export const NatureAuthScreen = ({ role, onAuthComplete, onBack }) => {
             </button>
             <button type="button" className="auth-back" onClick={() => { setUseOtp(false); setOtpStep('phone'); setCode(''); setError(''); setInfo(''); }}>
               {t('auth.useEmail')}
+            </button>
+            <button type="button" className="auth-back" onClick={() => { setUseOtp(false); setOtpStep('phone'); setCode(''); setError(''); setInfo(''); setUsePin(true); }}>
+              {t('auth.usePin')}
             </button>
           </form>
         ) : (

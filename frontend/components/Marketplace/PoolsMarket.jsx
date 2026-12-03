@@ -5,6 +5,7 @@ import { useApi, useAction } from '../../utils/hooks.js';
 import { fmtDate, inr, todayIST, addDaysIso } from '../../utils/format.js';
 import { StatusBadge, EmptyState, LoadingState, ErrorState } from '../Common/UI.jsx';
 import { useToast } from '../Common/Toast.jsx';
+import { PickupPanel } from './PickupPanel.jsx';
 import './PoolsMarket.css';
 
 const SELLER_ROLES = ['FARMER', 'FPO'];
@@ -126,7 +127,8 @@ const PoolCard = ({ pool: p, user, busy, act }) => {
         </details>
       )}
 
-      {acceptedBid && <p className="pool-accepted">Sold at <strong>{inr(acceptedBid.pricePerTon)}/t</strong> to {acceptedBid.buyerName}. Pickup {fmtDate(acceptedBid.pickupDate)}.</p>}
+      {acceptedBid && <p className="pool-accepted">Sold at <strong>{inr(acceptedBid.pricePerTon)}/t</strong> to {acceptedBid.buyerName}. Pickup {fmtDate(p.pickup?.date || acceptedBid.pickupDate)}.</p>}
+      {acceptedBid && ['RESERVED', 'COLLECTED'].includes(p.status) && <PickupPanel key={p.pickup?.scheduledAt || 'unscheduled'} pool={p} bid={acceptedBid} user={user} busy={busy} act={act} />}
 
       {/* Farmer actions */}
       {isSeller && open && !joined && !p.deadlinePassed && (
@@ -150,7 +152,7 @@ const PoolCard = ({ pool: p, user, busy, act }) => {
           ))}
         </ul>
       )}
-      {p.isCoordinator && p.status === 'RESERVED' && (
+      {p.isCoordinator && p.status === 'RESERVED' && (!p.pickup || p.pickup.confirmedAt) && (
         <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={() => window.confirm('Confirm the buyer collected everything? Payment will be split between members.') && act(`/pools/${p.id}/complete`, { method: 'POST' }, 'Collected. Members are paid.')}>
           Mark collected & pay members
         </button>
@@ -174,7 +176,7 @@ const PoolCard = ({ pool: p, user, busy, act }) => {
           <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" disabled={busy} onClick={() => act(`/pools/${p.id}/bids/mine`, { method: 'DELETE' }, 'Bid withdrawn.')}>Withdraw</button>
         </div>
       )}
-      {isBuyer && p.status === 'RESERVED' && p.bids.some((b) => b.mine && b.status === 'ACCEPTED') && (
+      {isBuyer && p.status === 'RESERVED' && (!p.pickup || p.pickup.confirmedAt) && p.bids.some((b) => b.mine && b.status === 'ACCEPTED') && (
         <button type="button" className="ui-btn ui-btn-primary" disabled={busy} onClick={() => window.confirm('Confirm you collected the straw? Your wallet is charged.') && act(`/pools/${p.id}/complete`, { method: 'POST' }, 'Collected and paid.')}>
           Confirm pickup & pay
         </button>

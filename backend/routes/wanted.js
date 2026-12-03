@@ -8,6 +8,7 @@ const router = express.Router();
 router.use(requireAuth);
 
 router.get('/', asyncHandler(async (req, res) => res.json(await wanted.listWanted(req.user, req.query))));
+router.get('/:id', asyncHandler(async (req, res) => res.json(await wanted.getWanted(req.user, req.params.id))));
 router.post('/', asyncHandler(async (req, res) => res.status(201).json(await wanted.createWanted(req.user, req.body))));
 router.post('/:id/cancel', asyncHandler(async (req, res) => res.json(await wanted.cancelWanted(req.user, req.params.id))));
 router.post('/:id/offers', asyncHandler(async (req, res) => res.status(201).json(await wanted.makeOffer(req.user, req.params.id, req.body))));

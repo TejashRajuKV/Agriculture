@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Megaphone, Plus, CalendarClock } from 'lucide-react';
 import { api, qs } from '../../utils/apiClient.js';
 import { useApi, useAction } from '../../utils/hooks.js';
@@ -11,12 +11,20 @@ import './WantedBoard.css';
 const SELLERS = ['FARMER', 'FPO'];
 
 // Buyers say what they need; farmers answer with one of their own listings. Accepting places a normal order.
-export const WantedBoard = ({ user, onOrdersRequest }) => {
+export const WantedBoard = ({ user, onOrdersRequest, initialId }) => {
   const { t } = useI18n();
   const isBuyer = user.role === 'BUYER';
   const [view, setView] = useState(isBuyer ? 'mine' : 'board');
   const [adding, setAdding] = useState(false);
-  const { data, error, loading, reload } = useApi(() => api(`/wanted${qs({ mine: view === 'mine' ? 'true' : '' })}`), [view], { pollMs: 20000 });
+  const [copied, setCopied] = useState(null);
+  const [requestId, setRequestId] = useState(initialId);
+  const { data, error, loading, reload } = useApi(async () => {
+    if (requestId) return [await api(`/wanted/${requestId}`)];
+    return api(`/wanted${qs({ mine: view === 'mine' ? 'true' : '' })}`);
+  }, [view, requestId], { pollMs: 20000 });
+  useEffect(() => {
+    if (initialId && data) document.getElementById(`wanted-${initialId}`)?.scrollIntoView({ block: 'center' });
+  }, [initialId, Boolean(data)]);
 
   return (
     <div className="wanted">
@@ -31,26 +39,27 @@ export const WantedBoard = ({ user, onOrdersRequest }) => {
               <button role="tab" aria-selected={view === 'board'} className={`ui-tab ${view === 'board' ? 'active' : ''}`} onClick={() => setView('board')}>{t('wanted.all')}</button>
             </div>
           )}
-          {isBuyer && <button type="button" className="ui-btn ui-btn-primary" onClick={() => setAdding((a) => !a)}><Plus size={16} /> {t('wanted.post')}</button>}
+          {isBuyer && <button type="button" className="ui-btn ui-btn-primary" onClick={() => { setCopied(null); setAdding((a) => !a); }}><Plus size={16} /> {t('wanted.post')}</button>}
         </div>
       </div>
-      {adding && <NewRequest user={user} onDone={() => { setAdding(false); setView('mine'); reload({ quiet: true }); }} />}
+      {requestId && <button type="button" className="ui-btn ui-btn-outline" onClick={() => setRequestId(null)}>View all buyer requests</button>}
+      {adding && <NewRequest key={copied?.id || 'new'} copied={copied} user={user} onDone={() => { setAdding(false); setCopied(null); setView('mine'); reload({ quiet: true }); }} />}
       {loading && !data && <LoadingState text="Loading requests…" />}
       {error && !data && <ErrorState error={error} onRetry={reload} />}
       {data && !data.length && <EmptyState icon={Megaphone} title={view === 'mine' ? t('wanted.emptyTitle') : t('wanted.emptyBoardTitle')} text={view === 'mine' ? t('wanted.emptyText') : t('wanted.emptyBoardText')} />}
       <div className="wanted-grid">
-        {data?.map((w) => <Card key={w.id} w={w} user={user} onChange={() => reload({ quiet: true })} onOrdersRequest={onOrdersRequest} />)}
+        {data?.map((w) => <Card key={w.id} w={w} user={user} onCopy={() => { setCopied(w); setAdding(true); document.querySelector('.wanted-top')?.scrollIntoView({ block: 'start' }); }} onChange={() => reload({ quiet: true })} onOrdersRequest={onOrdersRequest} />)}
       </div>
     </div>
   );
 };
 
-const NewRequest = ({ user, onDone }) => {
+const NewRequest = ({ user, onDone, copied }) => {
   const { t } = useI18n();
   const toast = useToast();
   const [busy, run] = useAction();
   const crops = useApi(() => api('/crops'), []);
-  const [f, setF] = useState({ cropId: '', quantityKg: '', maxPricePerKg: '', neededBy: addDaysIso(todayIST(), 7), deliveryAddress: '', notes: '' });
+  const [f, setF] = useState({ cropId: copied?.crop.id || '', quantityKg: copied?.quantityKg || '', maxPricePerKg: copied?.maxPricePerKg ?? '', neededBy: addDaysIso(todayIST(), 7), deliveryAddress: copied?.deliveryAddress || '', place: copied?.place || '', notes: copied?.notes || '' });
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const submit = (e) => {
     e.preventDefault();
@@ -69,13 +78,14 @@ const NewRequest = ({ user, onDone }) => {
       <label className="ui-field"><span>{t('wanted.form.price')}</span><input type="number" min="0" step="0.5" inputMode="decimal" value={f.maxPricePerKg} onChange={set('maxPricePerKg')} /></label>
       <label className="ui-field"><span>{t('wanted.form.date')}</span><input type="date" min={todayIST()} value={f.neededBy} onChange={set('neededBy')} /></label>
       <label className="ui-field ui-span-2"><span>{t('wanted.form.address')}</span><input value={f.deliveryAddress} onChange={set('deliveryAddress')} placeholder={user.location || 'Where should it be delivered?'} /></label>
+      <label className="ui-field ui-span-2"><span>Delivery district and state</span><input maxLength={100} value={f.place} onChange={set('place')} placeholder="Mandya, Karnataka" /></label>
       <label className="ui-field ui-span-2"><span>{t('wanted.form.notes')}</span><input maxLength={300} value={f.notes} onChange={set('notes')} /></label>
       <div className="ui-span-2"><button type="submit" className="ui-btn ui-btn-primary" disabled={busy || !f.quantityKg || !f.deliveryAddress}>{t('wanted.form.submit')}</button></div>
     </form>
   );
 };
 
-const Card = ({ w, user, onChange, onOrdersRequest }) => {
+const Card = ({ w, user, onChange, onOrdersRequest, onCopy }) => {
   const { t } = useI18n();
   const toast = useToast();
   const [busy, run] = useAction();
@@ -89,7 +99,7 @@ const Card = ({ w, user, onChange, onOrdersRequest }) => {
   });
 
   return (
-    <article className="ui-card wanted-card">
+    <article className="ui-card wanted-card" id={`wanted-${w.id}`}>
       <div className="wanted-head">
         <div>
           <h3>{w.remainingKg !== w.quantityKg ? t('wanted.linePartial', { crop: w.crop.name, left: w.remainingKg, total: w.quantityKg }) : t('wanted.line', { crop: w.crop.name, kg: w.remainingKg })}</h3>
@@ -99,6 +109,7 @@ const Card = ({ w, user, onChange, onOrdersRequest }) => {
       </div>
       <p className="wanted-meta"><CalendarClock size={14} /> {t('wanted.neededBy', { date: fmtDate(w.neededBy) })}{w.maxPricePerKg != null ? ` · ${t('wanted.upTo', { price: inr(w.maxPricePerKg, { decimals: 2 }) })}` : ''}</p>
       {w.notes && <p className="proc-hint">{w.notes}</p>}
+      {w.mine && <button type="button" className="ui-btn ui-btn-outline ui-btn-sm" onClick={onCopy}>Copy request</button>}
 
       {/* Seller: their own offer */}
       {myOffer && (

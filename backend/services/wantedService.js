@@ -31,6 +31,7 @@ export const wantedView = (w, user) => {
     notes: w.notes || '',
     status: w.status,
     mine: Boolean(mine),
+    ...(mine ? { deliveryAddress: w.deliveryAddress } : {}),
     // The buyer sees every offer; a seller sees only their own
     offers: w.offers
       .filter((o) => mine || (user && same(o.seller, user._id)))
@@ -44,6 +45,12 @@ const load = async (id) => {
   const w = await WantedRequest.findById(v.objectId(id, 'request id'));
   if (!w) throw notFound('Request not found');
   return w;
+};
+
+export const getWanted = async (user, id) => {
+  const request = await load(id);
+  if (!same(request.buyer, user._id) && (request.status !== 'OPEN' || request.neededBy < todayIST())) throw notFound('Buyer request unavailable');
+  return wantedView(request, user);
 };
 
 export const listWanted = async (user, q = {}) => {

@@ -15,6 +15,9 @@ router.delete('/members/:farmerId', admin, asyncHandler(async (req, res) => res.
 
 // Collective lots: members pool produce, the FPO sells it as one listing, money is split back by kilograms
 router.get('/lots', admin, asyncHandler(async (req, res) => res.json(await lots.listLots(req.user))));
+router.get('/supply-board', admin, asyncHandler(async (req, res) => res.json(await lots.supplyBoard(req.user))));
+router.post('/lots/:id/trace-link', admin, asyncHandler(async (req, res) => res.json(await lots.setTraceLink(req.user, req.params.id, true))));
+router.delete('/lots/:id/trace-link', admin, asyncHandler(async (req, res) => res.json(await lots.setTraceLink(req.user, req.params.id, false))));
 router.post('/lots', admin, asyncHandler(async (req, res) => res.status(201).json(await lots.createLot(req.user, req.body))));
 router.post('/lots/:id/contributions', admin, asyncHandler(async (req, res) => res.json(await lots.addContribution(req.user, req.params.id, req.body))));
 router.delete('/lots/:id/contributions/:farmerId', admin, asyncHandler(async (req, res) => res.json(await lots.removeContribution(req.user, req.params.id, req.params.farmerId))));

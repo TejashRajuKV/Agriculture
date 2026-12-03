@@ -1,49 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { TrendingUp, TrendingDown, Minus, BarChart3, Activity, MessageCircle } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
 import { LocalMandis } from '../components/Common/LocalMandis.jsx';
-import { cropMarketAPI } from '../config/cropMarketService.js';
+import { loadMarketPrices } from '../config/cropMarketService.js';
+import { useApi } from '../utils/hooks.js';
 import './MarketPricesScreen.css';
 
 export const MarketPricesScreen = ({ user }) => {
-  const [crops, setCrops] = useState([]);
   const [selectedCrop, setSelectedCrop] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [serverStatus, setServerStatus] = useState('checking');
-  const [loadError, setLoadError] = useState('');
-
-  useEffect(() => {
-    checkServerStatus();
-    loadCropData();
-  }, []);
-
-  const checkServerStatus = async () => {
-    try {
-      await cropMarketAPI.getHealth();
-      setServerStatus('connected');
-    } catch (error) {
-      setServerStatus('disconnected');
-    }
-  };
-
-  const loadCropData = async () => {
-    setIsLoading(true);
-    setLoadError('');
-    try {
-      const availableCrops = await cropMarketAPI.getCrops();
-      const results = await Promise.all(availableCrops.map(crop => cropMarketAPI.getCropData(crop)));
-      const validCropData = results.filter(Boolean);
-      setCrops(validCropData);
-      if (validCropData.length === 0) {
-        setLoadError('No price data found. Add an AGMARKNET CSV to backend/data or seed MongoDB.');
-      }
-    } catch (error) {
-      console.error('Error loading crop data:', error);
-      setLoadError('Cannot reach the backend. Start it with: cd backend && npm run dev');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const { data, loading, error, reload } = useApi(loadMarketPrices);
+  const crops = data || [];
 
   const asOf = crops.find(c => c.asOf)?.asOf;
   const staleDays = asOf ? Math.floor((Date.now() - new Date(asOf).getTime()) / 86400000) : null;
@@ -65,14 +31,12 @@ export const MarketPricesScreen = ({ user }) => {
         <p className="market-subtitle">
           All-India average mandi prices from AGMARKNET (not live prices)
         </p>
-        <div className={`server-status ${serverStatus}`}>
-          <span className="status-dot"></span>
-          {serverStatus === 'connected' && (asOf
-            ? `AGMARKNET prices as of ${new Date(asOf).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`
-            : 'Server Connected')}
-          {serverStatus === 'disconnected' && 'Server Disconnected - Start with: cd backend && npm run dev'}
-          {serverStatus === 'checking' && 'Checking server...'}
-        </div>
+        {asOf && (
+          <div className="server-status connected">
+            <span className="status-dot"></span>
+            AGMARKNET prices as of {new Date(asOf).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+          </div>
+        )}
       </div>
 
       {staleDays != null && staleDays > 7 && (
@@ -81,18 +45,20 @@ export const MarketPricesScreen = ({ user }) => {
         </div>
       )}
 
-      {isLoading ? (
+      {loading ? (
         <div className="loading-container">
           <div className="loading-spinner"></div>
           <p>Loading market data...</p>
         </div>
-      ) : loadError ? (
-        <div className="market-error">
-          <p>{loadError}</p>
-          <button className="market-retry" onClick={() => { checkServerStatus(); loadCropData(); }}>
+      ) : error ? (
+        <div className="market-error" role="alert">
+          <p>{error.message}</p>
+          <button className="market-retry" onClick={() => reload()}>
             Retry
           </button>
         </div>
+      ) : !crops.length ? (
+        <p className="market-error">No market prices are available right now.</p>
       ) : (
         <div className="market-content">
           {/* Stock Market Table View */}
@@ -111,9 +77,9 @@ export const MarketPricesScreen = ({ user }) => {
                 </tr>
               </thead>
               <tbody>
-                {crops.map((cropData, index) => (
+                {crops.map((cropData) => (
                   <StockRow 
-                    key={index} 
+                    key={cropData.crop}
                     cropData={cropData} 
                     onClick={() => setSelectedCrop(cropData)}
                   />

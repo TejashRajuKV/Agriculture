@@ -41,11 +41,13 @@ const lotSchema = new mongoose.Schema(
     feeKept: { type: Number, default: 0 },
     rounds: { type: Number, default: 0 },
     payouts: [payoutSchema],
-    notes: String
+    notes: String,
+    traceToken: String
   },
   { timestamps: true }
 );
 lotSchema.index({ fpo: 1, createdAt: -1 });
 lotSchema.index({ 'contributions.farmer': 1 });
+lotSchema.index({ traceToken: 1 }, { unique: true, sparse: true });
 
 export default mongoose.model('FpoLot', lotSchema);

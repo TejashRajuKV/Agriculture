@@ -1,0 +1,5 @@
+/node_modules/
+/dist/
+/.local-mongo/
+/frontend/test-results/
+/frontend/playwright-report/
